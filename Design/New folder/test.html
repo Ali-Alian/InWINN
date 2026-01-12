@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Door Configurator</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            margin: 0;
+            display: flex; /* Puts controls and door side-by-side */
+            height: 100vh;
+            background-color: #222;
+            color: white;
+        }
+
+        /* LEFT SIDE: The Door Viewer */
+        .viewer-section {
+            flex: 2; /* Takes up 2/3 of the screen */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #333;
+        }
+
+        .door-container {
+            position: relative;
+            width: 350px;
+            height: 700px;
+            box-shadow: 0 0 30px rgba(0,0,0,0.7);
+        }
+
+        .layer {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            object-fit: cover;
+            transition: opacity 0.2s ease; /* Smooth transition */
+        }
+
+        /* Z-INDEX STACKING */
+        #layer-base   { z-index: 1; } /* Wood */
+        #layer-design { z-index: 2; } /* Lines */
+        #layer-shadow { z-index: 3; } /* Shadows */
+        #layer-frame  { z-index: 4; pointer-events: none; } /* Frame */
+
+        /* RIGHT SIDE: The Controls */
+        .controls-section {
+            flex: 1; /* Takes up 1/3 of the screen */
+            padding: 40px;
+            background-color: #444;
+            overflow-y: auto; /* Scroll if list is long */
+        }
+
+        h2 { border-bottom: 2px solid #666; padding-bottom: 10px; margin-top: 0; }
+        h3 { color: #aaa; margin-top: 30px; }
+
+        /* BUTTON STYLES */
+        .btn-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr); /* 2 buttons per row */
+            gap: 10px;
+        }
+
+        button {
+            padding: 15px;
+            border: none;
+            background-color: #555;
+            color: white;
+            cursor: pointer;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: background 0.3s;
+        }
+
+        button:hover { background-color: #777; }
+        button:focus { outline: 2px solid #4CAF50; background-color: #666; }
+
+    </style>
+</head>
+<body>
+
+    <div class="viewer-section">
+        <div class="door-container">
+            <img id="layer-base"   class="layer" src="Wood1.jpg">
+            <img id="layer-design" class="layer" src="square_d.png">
+            <img id="layer-shadow" class="layer" src="Overlay_Shadow.png">
+            <img id="layer-frame"  class="layer" src="DoorFrame.png">
+        </div>
+    </div>
+
+    <div class="controls-section">
+        <h2>Door Designer</h2>
+
+        <h3>1. Choose Color</h3>
+        <div class="btn-grid">
+            <button onclick="changeColor('Wood1.jpg')">Oak Wood</button>
+            <button onclick="changeColor('Wood2.jpg')">Walnut Wood</button>
+            <button onclick="changeColor('Wood3.jpg')">Cherry Wood</button>
+            </div>
+
+        <h3>2. Choose Design</h3>
+        <div class="btn-grid">
+            <button onclick="changeDesign('design_stripe.png')">Stripe Design</button>
+            <button onclick="changeDesign('square_d.png')">Modern Design</button>
+            </div>
+    </div>
+
+    <script>
+        // Function to change the Wood Color
+        function changeColor(fileName) {
+            // 1. Find the wood layer
+            var woodLayer = document.getElementById('layer-base');
+            // 2. Change its source to the new file
+            woodLayer.src = '' + fileName;
+        }
+
+        // Function to change the Design Lines
+        function changeDesign(fileName) {
+            // 1. Find the design layer
+            var designLayer = document.getElementById('layer-design');
+            // 2. Change its source to the new file
+            designLayer.src = '' + fileName;
+        }
+    </script>
+
+</body>
+</html>
