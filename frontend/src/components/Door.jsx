@@ -2,198 +2,175 @@ import { useMemo, useEffect, Suspense } from 'react'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 
-// --- CONFIGURATION ---
-const DESIGN_MAP = {
-  1: 'design_flat',
-  2: 'design_3panel',
-  3: 'design_modern',
-  5: 'design_flat',
-  6: 'design_3panel'
+// --- 1. CONFIGURATION ---
+const DESIGN_KEYWORDS = {
+  1: 'flat',       // Matches "design_flat"
+  2: '3panel',     // Matches "design_3panel"
+  3: 'modern',     // Matches "modern_design"
+  5: 'flat',
+  6: '3panel'
 }
-const DEFAULT_MESH = 'design_flat'
 
 function DoorModel({ project }) {
-  // Use door_v3.gltf
-  const modelUrl = "http://localhost:8000/Design/door_v3.gltf?v=FINAL_V3";
-  const { scene } = useGLTF(modelUrl) 
+  // --- CORRECT FILE PATH ---
+  const modelUrl = "http://localhost:8000/design/door_v3.gltf";
+  
+  const { scene } = useGLTF(modelUrl, true) 
 
-  const doorScene = useMemo(() => {
-    if (!scene) return null
-    return scene.clone(true)
-  }, [scene])
-
-  // Scale logic
+  // --- 2. SCALING ---
   useEffect(() => {
-    if (doorScene && project) {
-      const scaleX = project.door_width / 0.9
-      const scaleY = project.door_height / 2.1
-      doorScene.scale.set(scaleX, scaleY, 1)
+    if (scene && project) {
+      let scaleX = project.door_width ? (project.door_width / 0.9) : 1;
+      let scaleY = project.door_height ? (project.door_height / 2.1) : 1;
+      if (scaleX < 0.1) scaleX = 1;
+      if (scaleY < 0.1) scaleY = 1;
+      scene.scale.set(scaleX, scaleY, 1);
     }
-  }, [doorScene, project])
+  }, [scene, project])
 
-  // --- LOGIC LOOP ---
+  // --- 3. MAIN LOGIC (NON-DESTRUCTIVE) ---
   useEffect(() => {
-    if (!doorScene || !project) return;
+    if (!scene || !project) return;
 
-    const targetName = (DESIGN_MAP[project.door_design_id] || DEFAULT_MESH).toLowerCase();
-    const isModern = targetName.includes('design_modern');
-    
-    // -----------------------------------------------------------------
-    // 1. SAVE ORIGINAL STATE (Run once to remember the factory look)
-    // -----------------------------------------------------------------
-    doorScene.traverse((child) => {
-        if (child.isMesh) {
-            const materials = Array.isArray(child.material) ? child.material : [child.material];
-            materials.forEach(mat => {
-                if (!mat.userData.hasSavedOriginal) {
-                    mat.userData.originalMap = mat.map; 
-                    mat.userData.originalColor = mat.color.clone(); 
-                    mat.userData.originalRoughness = mat.roughness;
-                    mat.userData.originalMetalness = mat.metalness;
-                    mat.userData.hasSavedOriginal = true;
-                }
-            });
-        }
-    });
+    const safeID = parseInt(project.door_design_id) || 1;
+    const targetKeyword = DESIGN_KEYWORDS[safeID] || 'flat';
+    const isModern = (targetKeyword === 'modern');
 
-    // 2. TEXTURE LOADER
+    // --- TEXTURE LOADER ---
     const textureLoader = new THREE.TextureLoader();
     textureLoader.setCrossOrigin('anonymous');
 
-    // 3. MASTER MATERIAL FUNCTION
-    const loadAndApply = (objectToPaint, rawUrl) => {
-        if (!rawUrl) return;
+    // Helper: Material Manager
+    const applyToMat = (mat, tex, color, mode) => {
+        // FORCE VISIBILITY
+        mat.transparent = false;
+        mat.opacity = 1.0;
+        mat.side = THREE.DoubleSide; // Show both sides
         
-        // --- MODE A: RESET ---
-        if (rawUrl === 'original') {
-            applyMaterialSettings(objectToPaint, null, 'original');
-            return;
+        // Save Original
+        if (!mat.userData.hasSavedOriginal) {
+            mat.userData.originalMap = mat.map;
+            mat.userData.originalColor = mat.color.clone();
+            mat.userData.hasSavedOriginal = true;
         }
 
-        // --- MODE B: TINT (Hex Color) ---
-        // Example: "#8B4513"
-        if (rawUrl.startsWith('#')) {
-             applyMaterialSettings(objectToPaint, null, 'tint', rawUrl);
+        if (mode === 'original') {
+            mat.map = mat.userData.originalMap; 
+            mat.color.copy(mat.userData.originalColor); 
+            mat.needsUpdate = true;
+        } 
+        else if (mode === 'tint') {
+            mat.map = mat.userData.originalMap;
+            mat.color.set(color);
+            mat.needsUpdate = true;
+        } 
+        else if (mode === 'texture') {
+            mat.map = tex;
+            mat.color.setHex(0xffffff); // White base
+            mat.needsUpdate = true;
+        }
+    }
+
+    const loadAndApply = (objectToPaint, rawUrl) => {
+        if (!rawUrl) return;
+        let url = rawUrl.trim();
+
+        if (url === 'original' || url === '') {
+            if (objectToPaint.material) applyToMat(objectToPaint.material, null, null, 'original');
+            return;
+        }
+        if (url.startsWith('#')) {
+             if (objectToPaint.material) applyToMat(objectToPaint.material, null, url, 'tint');
              return;
         }
 
-        // --- MODE C: NEW TEXTURE (Image URL) ---
-        // Example: "Oak_Seamless.jpg"
-        let finalUrl = rawUrl;
-        if (!finalUrl.startsWith('http')) {
-             if (finalUrl.startsWith('/')) finalUrl = finalUrl.substring(1);
-             finalUrl = finalUrl.includes('Design') ? finalUrl : `Design/Colors/${finalUrl}`;
-             finalUrl = `http://localhost:8000/${finalUrl}`;
-        }
+        // Texture Logic
+        if (url.startsWith('/')) url = url.substring(1);
+        let parts = url.split('/');
+        let filename = parts.pop(); 
+        let folders = parts.join('/').toLowerCase(); 
+        
+        if (!folders.includes('colors')) folders = 'design/colors';
+        else if (!folders.includes('design')) folders = 'design/' + folders;
+
+        let finalUrl = `http://localhost:8000/${folders}/${filename}`;
         finalUrl = `${finalUrl}?t=${Date.now()}`;
-
-        textureLoader.load(finalUrl, (texture) => {
-            texture.wrapS = THREE.RepeatWrapping;
-            texture.wrapT = THREE.RepeatWrapping;
-            texture.colorSpace = THREE.SRGBColorSpace;
-            applyMaterialSettings(objectToPaint, texture, 'texture');
-        });
-    }
-
-    // 4. HELPER TO APPLY CHANGES CLEANLY
-    const applyMaterialSettings = (objectToPaint, texture, mode, colorValue = 0xffffff) => {
-        objectToPaint.traverse((child) => {
-            if (child.isMesh) {
-                const materials = Array.isArray(child.material) ? child.material : [child.material];
-                materials.forEach(mat => {
-                    const mName = (mat.name || '').toLowerCase();
-                    
-                    // STRICT FILTER: Only touch wood parts
-                    if (
-                        (mName.includes('door') || mName.includes('wood') || mName.includes('frame')) &&
-                        !mName.includes('hinge') && !mName.includes('handle') && 
-                        !mName.includes('lock') && !mName.includes('metal')
-                    ) {
-                        
-                        // RESTORE TEXTURE (For Tinting or Resetting)
-                        if (mode === 'original' || mode === 'tint') {
-                            if (mat.userData.hasSavedOriginal) {
-                                mat.map = mat.userData.originalMap; // Use the perfect GLTF grain
-                            }
-                        }
-
-                        // APPLY COLOR / MODE
-                        if (mode === 'original') {
-                            mat.color.setHex(0xffffff); // Pure White = Standard
-                        } 
-                        else if (mode === 'tint') {
-                            // "Dye" the wood with this color
-                            mat.color.set(colorValue); 
-                        } 
-                        else if (mode === 'texture') {
-                            // Replace the wood skin entirely
-                            mat.map = texture; 
-                            mat.color.setHex(0xffffff);
-                        }
-                        
-                        // Standardize Look (Matte, non-metal)
-                        mat.roughness = 0.8;
-                        mat.metalness = 0.0;
-                        mat.needsUpdate = true;
-                    }
-                });
+        
+        textureLoader.load(
+            finalUrl, 
+            (texture) => {
+                texture.wrapS = THREE.RepeatWrapping;
+                texture.wrapT = THREE.RepeatWrapping;
+                texture.colorSpace = THREE.SRGBColorSpace;
+                if (objectToPaint.material) applyToMat(objectToPaint.material, texture, null, 'texture');
+            },
+            undefined,
+            (err) => {
+                console.error("Texture Failed:", finalUrl);
             }
-        });
+        );
     }
 
-    // 5. HARDWARE CONFIG
-    const OLD_HARDWARE = ['handle_inner', 'handle_outer', 'bolt', 'inner_lock'];
-    const NEW_HARDWARE = ['modern', 'hinge']; 
-
-    // 6. SCENE TRAVERSAL
-    doorScene.traverse((child) => {
-      const name = (child.name || '').toLowerCase();
-
-      // --- FRAME ---
-      if (name.includes('frame')) {
-          child.visible = true;
-          if (child.isMesh && project.frame_color_url) loadAndApply(child, project.frame_color_url);
-      }
-
-      // --- MODERN DOOR ---
-      else if (name.includes('design_modern') || name.includes('door2_door2')) {
-          child.visible = isModern;
-          if (child.isMesh && isModern && project.door_color_url) {
-              loadAndApply(child, project.door_color_url);
-          }
-      }
-
-      // --- OLD DOORS ---
-      else if (name.includes('design_flat') || name.includes('design_3panel')) {
-          if (name.includes(targetName)) {
-              child.visible = true;
-              if (child.isMesh && project.door_color_url) loadAndApply(child, project.door_color_url);
-          } else {
-              child.visible = false;
-          }
-      }
-
-      // --- HARDWARE ---
-      else if (OLD_HARDWARE.some(h => name.includes(h))) {
-          child.visible = !isModern;
-      }
-      else if (NEW_HARDWARE.some(h => name.includes(h))) {
-          child.visible = isModern;
-      }
+    // --- SAFETY LOOP: RESET EVERYTHING TO VISIBLE FIRST ---
+    scene.traverse((child) => {
+        // 1. Force everything Visible by default
+        child.visible = true; 
+        child.frustumCulled = false; // Stop it from disappearing at angles
     });
 
-  }, [doorScene, project?.door_color_url, project?.frame_color_url, project?.door_design_id])
+    // --- FILTER LOOP: HIDE ONLY WHAT IS WRONG ---
+    scene.traverse((child) => {
+      const name = (child.name || '').toLowerCase();
 
-  if (!doorScene) return null
-  return <primitive object={doorScene} />
+      // Definition of Keywords
+      const isDoor = name.includes('flat') || name.includes('3panel') || name.includes('modern');
+      const isHardware = name.includes('hinge') || name.includes('handle') || name.includes('lock') || name.includes('bolt') || name.includes('key');
+
+      // A. DOOR LOGIC
+      if (isDoor) {
+          // If this is a door, but NOT the one we want -> Hide it.
+          if (!name.includes(targetKeyword)) {
+              child.visible = false;
+          } else {
+              // It IS the door we want -> Apply Color
+              if (child.isMesh && project.door_color_url) {
+                  loadAndApply(child, project.door_color_url);
+              }
+          }
+      }
+
+      // B. HARDWARE LOGIC
+      else if (isHardware) {
+          const isModernHardware = name.includes('modern');
+          // If Modern Door -> Hide Old Hardware
+          if (isModern && !isModernHardware) child.visible = false;
+          // If Classic Door -> Hide Modern Hardware
+          if (!isModern && isModernHardware) child.visible = false;
+      }
+
+      // C. FRAME LOGIC (Always stays visible, just apply color)
+      else if (name.includes('frame')) {
+          if (child.isMesh && project.frame_color_url) {
+              loadAndApply(child, project.frame_color_url);
+          }
+      }
+
+      // D. EVERYTHING ELSE (Scene, Groups, Lights) -> DO NOT TOUCH.
+      // This ensures the Root Node "Scene" stays visible.
+    });
+
+  }, [scene, project?.door_color_url, project?.frame_color_url, project?.door_design_id])
+
+  if (!scene) return null
+  return <primitive object={scene} />
 }
 
 function Door({ position, project }) {
   return (
     <group position={position}>
-      {/* Soft, neutral lighting for accurate colors */}
-      <ambientLight intensity={1.0} />
-      <directionalLight position={[5, 5, 5]} intensity={1.0} />
+      <ambientLight intensity={1.5} />
+      <directionalLight position={[5, 5, 5]} intensity={1.5} />
+      <directionalLight position={[-5, 5, 5]} intensity={1.0} />
       <Suspense fallback={null}>
           <DoorModel project={project} />
       </Suspense>
