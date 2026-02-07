@@ -12,9 +12,8 @@ const DESIGN_KEYWORDS = {
 }
 
 function DoorModel({ project }) {
-  // --- CORRECT FILE PATH ---
+  // --- FILE PATH ---
   const modelUrl = "http://localhost:8000/design/door_v3.gltf";
-  
   const { scene } = useGLTF(modelUrl, true) 
 
   // --- 2. SCALING ---
@@ -28,7 +27,7 @@ function DoorModel({ project }) {
     }
   }, [scene, project])
 
-  // --- 3. MAIN LOGIC (NON-DESTRUCTIVE) ---
+  // --- 3. MAIN LOGIC ---
   useEffect(() => {
     if (!scene || !project) return;
 
@@ -36,37 +35,33 @@ function DoorModel({ project }) {
     const targetKeyword = DESIGN_KEYWORDS[safeID] || 'flat';
     const isModern = (targetKeyword === 'modern');
 
+    console.log('🎨 Selected Design:', targetKeyword, 'isModern?', isModern);
+
     // --- TEXTURE LOADER ---
     const textureLoader = new THREE.TextureLoader();
     textureLoader.setCrossOrigin('anonymous');
 
-    // Helper: Material Manager
     const applyToMat = (mat, tex, color, mode) => {
-        // FORCE VISIBILITY
         mat.transparent = false;
         mat.opacity = 1.0;
-        mat.side = THREE.DoubleSide; // Show both sides
+        mat.side = THREE.DoubleSide; 
         
-        // Save Original
         if (!mat.userData.hasSavedOriginal) {
             mat.userData.originalMap = mat.map;
             mat.userData.originalColor = mat.color.clone();
             mat.userData.hasSavedOriginal = true;
         }
-
         if (mode === 'original') {
             mat.map = mat.userData.originalMap; 
             mat.color.copy(mat.userData.originalColor); 
             mat.needsUpdate = true;
-        } 
-        else if (mode === 'tint') {
+        } else if (mode === 'tint') {
             mat.map = mat.userData.originalMap;
             mat.color.set(color);
             mat.needsUpdate = true;
-        } 
-        else if (mode === 'texture') {
+        } else if (mode === 'texture') {
             mat.map = tex;
-            mat.color.setHex(0xffffff); // White base
+            mat.color.setHex(0xffffff); 
             mat.needsUpdate = true;
         }
     }
@@ -84,15 +79,12 @@ function DoorModel({ project }) {
              return;
         }
 
-        // Texture Logic
         if (url.startsWith('/')) url = url.substring(1);
         let parts = url.split('/');
         let filename = parts.pop(); 
         let folders = parts.join('/').toLowerCase(); 
-        
         if (!folders.includes('colors')) folders = 'design/colors';
         else if (!folders.includes('design')) folders = 'design/' + folders;
-
         let finalUrl = `http://localhost:8000/${folders}/${filename}`;
         finalUrl = `${finalUrl}?t=${Date.now()}`;
         
@@ -105,58 +97,77 @@ function DoorModel({ project }) {
                 if (objectToPaint.material) applyToMat(objectToPaint.material, texture, null, 'texture');
             },
             undefined,
-            (err) => {
-                console.error("Texture Failed:", finalUrl);
-            }
+            (err) => { console.error("❌ Texture Failed:", finalUrl); }
         );
     }
 
-    // --- SAFETY LOOP: RESET EVERYTHING TO VISIBLE FIRST ---
+    // --- MAIN TRAVERSAL ---
     scene.traverse((child) => {
-        // 1. Force everything Visible by default
-        child.visible = true; 
-        child.frustumCulled = false; // Stop it from disappearing at angles
-    });
-
-    // --- FILTER LOOP: HIDE ONLY WHAT IS WRONG ---
-    scene.traverse((child) => {
+      child.frustumCulled = false; 
       const name = (child.name || '').toLowerCase();
 
-      // Definition of Keywords
-      const isDoor = name.includes('flat') || name.includes('3panel') || name.includes('modern');
-      const isHardware = name.includes('hinge') || name.includes('handle') || name.includes('lock') || name.includes('bolt') || name.includes('key');
+      // Skip root
+      if (child.type === 'Scene' || name === 'scene') return;
 
-      // A. DOOR LOGIC
-      if (isDoor) {
-          // If this is a door, but NOT the one we want -> Hide it.
-          if (!name.includes(targetKeyword)) {
-              child.visible = false;
-          } else {
-              // It IS the door we want -> Apply Color
-              if (child.isMesh && project.door_color_url) {
-                  loadAndApply(child, project.door_color_url);
-              }
-          }
-      }
+      let isVisible = false;
 
-      // B. HARDWARE LOGIC
-      else if (isHardware) {
-          const isModernHardware = name.includes('modern');
-          // If Modern Door -> Hide Old Hardware
-          if (isModern && !isModernHardware) child.visible = false;
-          // If Classic Door -> Hide Modern Hardware
-          if (!isModern && isModernHardware) child.visible = false;
-      }
-
-      // C. FRAME LOGIC (Always stays visible, just apply color)
-      else if (name.includes('frame')) {
+      // --- FRAME: ALWAYS VISIBLE ---
+      if (name.includes('frame')) {
+          isVisible = true;
           if (child.isMesh && project.frame_color_url) {
               loadAndApply(child, project.frame_color_url);
           }
+          console.log('  ✅ FRAME visible');
+      }
+      // --- MODERN MODE ---
+      else if (isModern) {
+          // Show ANYTHING with 'modern' OR 'door2' in the name
+          if (name.includes('modern') || name.includes('door2')) {
+              isVisible = true;
+              // Apply texture only to modern_design
+              if (name.includes('modern_design') && child.isMesh && project.door_color_url) {
+                  loadAndApply(child, project.door_color_url);
+              }
+              console.log('  ✅', name, '-> VISIBLE (modern mode)');
+          } else {
+              isVisible = false;
+              console.log('  ❌', name, '-> HIDDEN (modern mode)');
+          }
+      }
+      // --- STANDARD MODE (Flat / 3-Panel) ---
+      else {
+          // EXPLICITLY HIDE modern parts AND door2
+          if (name.includes('modern') || name.includes('door2')) {
+              isVisible = false;
+              console.log('  ❌', name, '-> HIDDEN (blocking modern)');
+          }
+          // Show traditional hardware
+          else if (name.includes('handle_inner') || name.includes('handle_outer') || name.includes('bolt')) {
+              isVisible = true;
+              console.log('  ✅', name, '-> VISIBLE (hardware)');
+          }
+          // Show the selected door panel
+          else if (name.includes(targetKeyword)) {
+              isVisible = true;
+              if (child.isMesh && project.door_color_url) {
+                  loadAndApply(child, project.door_color_url);
+              }
+              console.log('  ✅', name, '-> VISIBLE (door panel)');
+          }
+          // Hide everything else
+          else {
+              isVisible = false;
+              console.log('  ❌', name, '-> HIDDEN');
+          }
       }
 
-      // D. EVERYTHING ELSE (Scene, Groups, Lights) -> DO NOT TOUCH.
-      // This ensures the Root Node "Scene" stays visible.
+      // APPLY VISIBILITY
+      child.visible = isVisible;
+
+      // Force parent visible if child is visible
+      if (isVisible && child.parent && child.parent.name !== 'Scene') {
+          child.parent.visible = true;
+      }
     });
 
   }, [scene, project?.door_color_url, project?.frame_color_url, project?.door_design_id])
