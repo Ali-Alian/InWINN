@@ -6,6 +6,9 @@ function DesignPanel({ project, woods, doorDesigns, frameDesigns, models3D, onUp
 
   if (!project) return null
 
+  // Helper to check if URL is a hex color
+  const isHexColor = (url) => /^#[0-9A-F]{6}$/i.test(url?.trim() || '')
+
   // Helper to safely format URLs
   const getSafeUrl = (url) => {
     if (!url) return '';
@@ -26,7 +29,7 @@ function DesignPanel({ project, woods, doorDesigns, frameDesigns, models3D, onUp
         {/* DOOR TAB */}
         {activeTab === 'door' && (
           <div className="panel-section">
-            <h3>Wood Type</h3>
+            <h3>Door Color</h3>
             <div className="wood-grid">
               {woods.map((wood) => (
                 <div
@@ -34,7 +37,21 @@ function DesignPanel({ project, woods, doorDesigns, frameDesigns, models3D, onUp
                   className={`wood-item ${project.wood_id === wood.id ? 'selected' : ''}`}
                   onClick={() => onUpdate({ wood_id: wood.id, door_color_url: wood.texture_url })}
                 >
-                  <img src={getSafeUrl(wood.texture_url)} alt={wood.name} />
+                  {/* Show color swatch for hex codes, image for textures */}
+                  {isHexColor(wood.texture_url) ? (
+                    <div
+                      style={{
+                        width: '100%',
+                        height: '120px',
+                        backgroundColor: wood.texture_url,
+                        border: '2px solid #ddd',
+                        borderRadius: '4px',
+                        marginBottom: '0.5rem'
+                      }}
+                    />
+                  ) : (
+                    <img src={getSafeUrl(wood.texture_url)} alt={wood.name} />
+                  )}
                   <span>{wood.name}</span>
                 </div>
               ))}
@@ -42,9 +59,12 @@ function DesignPanel({ project, woods, doorDesigns, frameDesigns, models3D, onUp
 
             <h3>Door Design</h3>
             <div className="design-grid">
-              
               {doorDesigns.map((design) => (
-                <div key={design.id} className={`design-item ${project.door_design_id === design.id ? 'selected' : ''}`} onClick={() => onUpdate({ door_design_id: design.id })}>
+                <div 
+                  key={design.id} 
+                  className={`design-item ${project.door_design_id === design.id ? 'selected' : ''}`} 
+                  onClick={() => onUpdate({ door_design_id: design.id })}
+                >
                   {design.design_url && <img src={getSafeUrl(design.design_url)} alt={design.name} />}
                   <span>{design.name}</span>
                 </div>
@@ -64,7 +84,21 @@ function DesignPanel({ project, woods, doorDesigns, frameDesigns, models3D, onUp
                   className={`wood-item ${project.frame_color_url === wood.texture_url ? 'selected' : ''}`}
                   onClick={() => onUpdate({ frame_color_url: wood.texture_url })}
                 >
-                  <img src={getSafeUrl(wood.texture_url)} alt={wood.name} />
+                  {/* Show color swatch for hex codes, image for textures */}
+                  {isHexColor(wood.texture_url) ? (
+                    <div
+                      style={{
+                        width: '100%',
+                        height: '120px',
+                        backgroundColor: wood.texture_url,
+                        border: '2px solid #ddd',
+                        borderRadius: '4px',
+                        marginBottom: '0.5rem'
+                      }}
+                    />
+                  ) : (
+                    <img src={getSafeUrl(wood.texture_url)} alt={wood.name} />
+                  )}
                   <span>{wood.name}</span>
                 </div>
               ))}

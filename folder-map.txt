@@ -1,0 +1,240 @@
+.
+├── backend
+│   ├── admin
+│   │   ├── admin
+│   │   │   ├── __init__.py
+│   │   │   ├── settings.py
+│   │   │   ├── urls.py
+│   │   │   └── wsgi.py
+│   │   ├── admin_panel
+│   │   │   ├── __init__.py
+│   │   │   ├── admin.py
+│   │   │   └── apps.py
+│   │   └── manage.py
+│   ├── app
+│   │   ├── __init__.py
+│   │   ├── __pycache__
+│   │   │   ├── __init__.cpython-311.pyc
+│   │   │   ├── config.cpython-311.pyc
+│   │   │   ├── database.cpython-311.pyc
+│   │   │   ├── main.cpython-311.pyc
+│   │   │   ├── models.cpython-311.pyc
+│   │   │   ├── schemas.cpython-311.pyc
+│   │   │   └── security.cpython-311.pyc
+│   │   ├── check_file.py
+│   │   ├── config.py
+│   │   ├── database.py
+│   │   ├── main.py
+│   │   ├── models.py
+│   │   ├── routers
+│   │   │   ├── __init__.py
+│   │   │   ├── __pycache__
+│   │   │   │   ├── __init__.cpython-311.pyc
+│   │   │   │   ├── admin.cpython-311.pyc
+│   │   │   │   ├── auth.cpython-311.pyc
+│   │   │   │   ├── designs.cpython-311.pyc
+│   │   │   │   ├── export.cpython-311.pyc
+│   │   │   │   ├── models.cpython-311.pyc
+│   │   │   │   ├── projects.cpython-311.pyc
+│   │   │   │   └── woods.cpython-311.pyc
+│   │   │   ├── admin.py
+│   │   │   ├── assets.py
+│   │   │   ├── auth.py
+│   │   │   ├── designs.py
+│   │   │   ├── export.py
+│   │   │   ├── models.py
+│   │   │   ├── projects.py
+│   │   │   └── woods.py
+│   │   ├── schemas.py
+│   │   └── security.py
+│   ├── assets
+│   ├── design
+│   │   ├── colors
+│   │   │   ├── Wood1.jpg
+│   │   │   ├── Wood2.jpg
+│   │   │   ├── Wood3.jpg
+│   │   │   ├── Wood4.jpg
+│   │   │   └── Wood5.jpg
+│   │   ├── Door_AO-Door_Metallic.png
+│   │   ├── Door_BaseColor.png
+│   │   ├── Door_Normal.png
+│   │   ├── door_v3.bin
+│   │   ├── door_v3.gltf
+│   │   ├── door2_baseColor.png
+│   │   ├── door2_metallicRoughness.png
+│   │   ├── door2_normal.png
+│   │   ├── New folder
+│   │   │   ├── Door_AO-Door_Metallic.png
+│   │   │   ├── Door_BaseColor.png
+│   │   │   ├── Door_Normal.png
+│   │   │   ├── door_v2.bin
+│   │   │   ├── door_v2.gltf
+│   │   │   ├── door2_baseColor.png
+│   │   │   ├── door2_metallicRoughness.png
+│   │   │   └── door2_normal.png
+│   │   └── Old_desing
+│   │       ├── Door_AO-Door_Metallic.png
+│   │       ├── Door_BaseColor.png
+│   │       ├── door_master.bin
+│   │       ├── door_master.gltf
+│   │       ├── Door_Normal.png
+│   │       └── Old_desing 2
+│   │           ├── Door_AO-Door_Metallic.png
+│   │           ├── Door_BaseColor.png
+│   │           ├── door_master.bin
+│   │           ├── door_master.gltf
+│   │           ├── Door_Normal.png
+│   │           ├── door2_baseColor.png
+│   │           ├── door2_metallicRoughness.png
+│   │           └── door2_normal.png
+│   ├── Dockerfile
+│   ├── requirements.txt
+│   └── scripts
+│       ├── create_admin.py
+│       ├── init_db.py
+│       └── populate_design_data.py
+├── backend.rar
+├── Code
+│   └── Ok I want to develop a web application t.md
+├── design
+│   ├── 3d_model
+│   │   ├── 10057_wooden_door_v3_L3.123c1d67cf02-d520-4cbb-bc8d-b74529055cdd.zip
+│   │   ├── AI_GLTF
+│   │   │   ├── 3 design
+│   │   │   │   ├── Door_AO-Door_Metallic.png
+│   │   │   │   ├── Door_BaseColor.png
+│   │   │   │   ├── Door_Normal.png
+│   │   │   │   ├── PlaneDooR_TEST.bin
+│   │   │   │   └── PlaneDooR_TEST.gltf
+│   │   │   ├── asdf
+│   │   │   │   ├── license.txt
+│   │   │   │   ├── modern_wood_door.zip
+│   │   │   │   ├── scene.bin
+│   │   │   │   ├── scene.gltf
+│   │   │   │   └── textures
+│   │   │   │       ├── door2_baseColor.png
+│   │   │   │       ├── door2_metallicRoughness.png
+│   │   │   │       └── door2_normal.png
+│   │   │   ├── door_master.bin
+│   │   │   ├── door_master.gltf
+│   │   │   ├── door2_baseColor.png
+│   │   │   ├── door2_metallicRoughness.png
+│   │   │   ├── door2_normal.png
+│   │   │   ├── license.txt
+│   │   │   ├── new_model
+│   │   │   │   ├── scene.bin
+│   │   │   │   ├── scene.gltf
+│   │   │   │   └── textures
+│   │   │   │       ├── door2_baseColor.png
+│   │   │   │       ├── door2_metallicRoughness.png
+│   │   │   │       └── door2_normal.png
+│   │   │   ├── sdf
+│   │   │   │   ├── Door_AO-Door_Metallic.png
+│   │   │   │   ├── Door_BaseColor.png
+│   │   │   │   ├── door_master.bin
+│   │   │   │   ├── door_master.gltf
+│   │   │   │   ├── Door_Normal.png
+│   │   │   │   ├── door2_baseColor.png
+│   │   │   │   ├── door2_metallicRoughness.png
+│   │   │   │   └── door2_normal.png
+│   │   │   └── temp_door.blend
+│   │   ├── door_gltf
+│   │   │   ├── Door_AO-Door_Metallic.png
+│   │   │   ├── Door_BaseColor.png
+│   │   │   ├── door_master.bin
+│   │   │   ├── door_master.gltf
+│   │   │   ├── Door_Normal.png
+│   │   │   ├── door2_baseColor.png
+│   │   │   ├── door2_metallicRoughness.png
+│   │   │   └── door2_normal.png
+│   │   ├── door_gltF.zip
+│   │   ├── door_gltF2
+│   │   │   ├── Door_AO-Door_Metallic.png
+│   │   │   ├── Door_BaseColor.png
+│   │   │   ├── door_master_copy.gltf
+│   │   │   ├── door_master.bin
+│   │   │   ├── door_masterv2.0.bin
+│   │   │   ├── door_masterv2.0.gltf
+│   │   │   ├── Door_Normal.png
+│   │   │   ├── door.bin
+│   │   │   ├── door.gltf
+│   │   │   ├── PlaneDooe.blend
+│   │   │   ├── PlaneDooe.blend1
+│   │   │   ├── PlaneDooR_TEST.blend
+│   │   │   ├── textures
+│   │   │   │   ├── Door_AO-Door_Metallic.png
+│   │   │   │   ├── Door_BaseColor.png
+│   │   │   │   └── Door_Normal.png
+│   │   │   ├── Untitled.blend
+│   │   │   └── Untitled.blend1
+│   │   └── fix
+│   │       ├── Door_AO-Door_Metallic.png
+│   │       ├── Door_BaseColor.png
+│   │       ├── Door_Normal.png
+│   │       ├── door.bin
+│   │       ├── door.gltf
+│   │       └── final
+│   │           ├── Door_AO-Door_Metallic.png
+│   │           ├── Door_BaseColor.png
+│   │           ├── door_master.bin
+│   │           ├── door_master.gltf
+│   │           ├── Door_Normal.png
+│   │           ├── door2_baseColor.png
+│   │           ├── door2_metallicRoughness.png
+│   │           └── door2_normal.png
+│   ├── Colors
+│   │   ├── Wood1.jpg
+│   │   ├── Wood2.jpg
+│   │   ├── Wood3.jpg
+│   │   ├── Wood4.jpg
+│   │   └── Wood5.jpg
+│   ├── Door Design
+│   │   └── desgn.jpg
+│   ├── Door_AO-Door_Metallic.png
+│   ├── Door_BaseColor.png
+│   ├── door_master.bin
+│   ├── door_master.gltf
+│   ├── Door_Normal.png
+│   ├── door2_baseColor.png
+│   ├── door2_metallicRoughness.png
+│   └── door2_normal.png
+├── docker-compose.yml
+├── folder-map.txt
+├── frontend
+│   ├── Dockerfile
+│   ├── index.html
+│   ├── node_modules
+│   ├── package.json
+│   ├── src
+│   │   ├── api
+│   │   │   └── api.js
+│   │   ├── App.css
+│   │   ├── App.jsx
+│   │   ├── components
+│   │   │   ├── DesignPanel.css
+│   │   │   ├── DesignPanel.jsx
+│   │   │   ├── Door.jsx
+│   │   │   ├── ErrorBoundary.jsx
+│   │   │   └── RoomScene.jsx
+│   │   ├── index.css
+│   │   ├── main.jsx
+│   │   ├── pages
+│   │   │   ├── AdminPanel.css
+│   │   │   ├── AdminPanel.jsx
+│   │   │   ├── Dashboard.css
+│   │   │   ├── Dashboard.jsx
+│   │   │   ├── Designer.css
+│   │   │   ├── Designer.jsx
+│   │   │   ├── Login.css
+│   │   │   ├── Login.jsx
+│   │   │   ├── Register.css
+│   │   │   └── Register.jsx
+│   │   └── store
+│   │       └── authStore.js
+│   └── vite.config.js
+├── frontend.rar
+├── QUICKSTART.md
+├── README.md
+└── SETUP.md
+
+40 directories, 198 files

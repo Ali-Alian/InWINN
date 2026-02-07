@@ -12,14 +12,19 @@ db.query(DoorDesign).delete()
 db.query(FrameDesign).delete()
 db.commit()
 
-print("🌳 Adding wood textures...")
+print("🌳 Adding colors...")
 woods = [
     {"id": 99, "name": "Original Material", "texture_url": "original", "is_active": True},
-    {"id": 1, "name": "Teak Wood", "texture_url": "/design/Colors/Wood1.jpg", "is_active": True},
-    {"id": 2, "name": "Light Oak", "texture_url": "/design/Colors/Wood2.jpg", "is_active": True},
-    {"id": 3, "name": "Mahogany", "texture_url": "/design/Colors/Wood3.jpg", "is_active": True},
-    {"id": 4, "name": "White Ash", "texture_url": "/design/Colors/Wood4.jpg", "is_active": True},
-    {"id": 5, "name": "Walnut", "texture_url": "/design/Colors/Wood5.jpg", "is_active": True},
+    {"id": 1, "name": "Teak Wood", "texture_url": "/design/colors/Wood1.jpg", "is_active": True},
+    {"id": 2, "name": "Light Oak", "texture_url": "/design/colors/Wood2.jpg", "is_active": True},
+    {"id": 3, "name": "Mahogany", "texture_url": "/design/colors/Wood3.jpg", "is_active": True},
+    {"id": 4, "name": "White Ash", "texture_url": "/design/colors/Wood4.jpg", "is_active": True},
+    {"id": 5, "name": "Walnut", "texture_url": "/design/colors/Wood5.jpg", "is_active": True},
+    # Example hex colors
+    {"id": 10, "name": "Dark Brown", "texture_url": "#5D4037", "is_active": True},
+    {"id": 11, "name": "Light Gray", "texture_url": "#BDBDBD", "is_active": True},
+    {"id": 12, "name": "Black", "texture_url": "#212121", "is_active": True},
+    {"id": 13, "name": "White", "texture_url": "#FAFAFA", "is_active": True},
 ]
 
 for wood_data in woods:
@@ -51,7 +56,7 @@ for frame_data in frame_designs:
 
 db.commit()
 print("\n✅ Database populated successfully!")
-print(f"   - {len(woods)} wood types")
+print(f"   - {len(woods)} colors (5 textures + 4 hex colors)")
 print(f"   - {len(door_designs)} door designs")
 print(f"   - {len(frame_designs)} frame designs")
 

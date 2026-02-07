@@ -10,6 +10,9 @@ function WoodCreateForm({ onSuccess }) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
+  // Check if input is a hex color
+  const isHexColor = (str) => /^#[0-9A-F]{6}$/i.test(str.trim())
+
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
@@ -33,33 +36,54 @@ function WoodCreateForm({ onSuccess }) {
   return (
     <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
       {error && <div style={{ color: 'red', padding: '0.5rem', background: '#ffe0e0', borderRadius: '4px' }}>{error}</div>}
+      
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-        <label htmlFor="wood-name">Wood Name:</label>
+        <label htmlFor="wood-name">Color Name:</label>
         <input
           id="wood-name"
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
           required
-          placeholder="e.g., Oak, Mahogany"
+          placeholder="e.g., Dark Brown, Mahogany"
           style={{ padding: '0.5rem', border: '1px solid #ddd', borderRadius: '4px' }}
         />
       </div>
+
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-        <label htmlFor="wood-texture">Texture URL:</label>
-        <input
-          id="wood-texture"
-          type="text"
-          value={textureUrl}
-          onChange={(e) => setTextureUrl(e.target.value)}
-          required
-          placeholder="/Design/textures/oak.jpg"
-          style={{ padding: '0.5rem', border: '1px solid #ddd', borderRadius: '4px' }}
-        />
-        <small style={{ color: '#666' }}>Path relative to Design folder (e.g., /Design/textures/oak.jpg)</small>
+        <label htmlFor="wood-texture">Color / Texture:</label>
+        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+          <input
+            id="wood-texture"
+            type="text"
+            value={textureUrl}
+            onChange={(e) => setTextureUrl(e.target.value)}
+            required
+            placeholder="#5D4037 or /design/colors/Wood1.jpg"
+            style={{ flex: 1, padding: '0.5rem', border: '1px solid #ddd', borderRadius: '4px' }}
+          />
+          {/* Color Preview */}
+          {isHexColor(textureUrl) && (
+            <div
+              style={{
+                width: '50px',
+                height: '50px',
+                backgroundColor: textureUrl,
+                border: '2px solid #ddd',
+                borderRadius: '4px',
+                flexShrink: 0
+              }}
+              title={`Preview: ${textureUrl}`}
+            />
+          )}
+        </div>
+        <small style={{ color: '#666' }}>
+          Enter hex color (e.g., #5D4037) or texture path (e.g., /design/colors/Wood1.jpg)
+        </small>
       </div>
+
       <button type="submit" disabled={loading} className="btn-primary" style={{ alignSelf: 'flex-start' }}>
-        {loading ? 'Creating...' : 'Add Wood Type'}
+        {loading ? 'Creating...' : 'Add Color'}
       </button>
     </form>
   )
@@ -126,12 +150,12 @@ function AdminPanel() {
   }
 
   const handleDeleteWood = async (woodId) => {
-    if (!confirm('Are you sure you want to delete this wood type?')) return
+    if (!confirm('Are you sure you want to delete this color?')) return
     try {
       await api.delete(`/api/woods/${woodId}`)
       loadData()
     } catch (error) {
-      alert('Failed to delete wood type: ' + (error.response?.data?.detail || error.message))
+      alert('Failed to delete color: ' + (error.response?.data?.detail || error.message))
     }
   }
 
@@ -139,6 +163,9 @@ function AdminPanel() {
     logout()
     navigate('/login')
   }
+
+  // Check if URL is a hex color
+  const isHexColor = (url) => /^#[0-9A-F]{6}$/i.test(url?.trim() || '')
 
   if (loading) {
     return <div className="admin-loading">Loading admin panel...</div>
@@ -185,7 +212,7 @@ function AdminPanel() {
           className={activeTab === 'woods' ? 'active' : ''}
           onClick={() => setActiveTab('woods')}
         >
-          Wood Types
+          Colors
         </button>
       </div>
 
@@ -205,7 +232,7 @@ function AdminPanel() {
               <p className="stat-value">{stats.total_projects}</p>
             </div>
             <div className="stat-card">
-              <h3>Wood Types</h3>
+              <h3>Colors</h3>
               <p className="stat-value">{stats.total_woods}</p>
             </div>
             <div className="stat-card">
@@ -314,21 +341,38 @@ function AdminPanel() {
         {activeTab === 'woods' && (
           <div className="woods-admin">
             <div style={{ marginBottom: '2rem', background: 'white', padding: '1.5rem', borderRadius: '8px', boxShadow: '0 2px 4px rgba(0,0,0,0.1)' }}>
-              <h3 style={{ marginTop: 0 }}>Add New Wood Type</h3>
+              <h3 style={{ marginTop: 0 }}>Add New Color</h3>
               <WoodCreateForm onSuccess={loadData} />
             </div>
-            <h3>Existing Wood Types</h3>
+            <h3>Existing Colors</h3>
             <div className="woods-grid">
               {woods.map((wood) => (
                 <div key={wood.id} className="wood-admin-card">
-                  <img
-                    src={wood.texture_url?.startsWith('http') ? wood.texture_url : `${import.meta.env.VITE_API_URL || 'http://localhost:8000'}${wood.texture_url}`.replace(/ /g, '%20')}
-                    alt={wood.name}
-                    onError={(e) => {
-                      e.target.style.display = 'none'
-                    }}
-                  />
+                  {/* Show color swatch for hex codes, image for textures */}
+                  {isHexColor(wood.texture_url) ? (
+                    <div
+                      style={{
+                        width: '100%',
+                        height: '120px',
+                        backgroundColor: wood.texture_url,
+                        border: '2px solid #ddd',
+                        borderRadius: '4px',
+                        marginBottom: '0.5rem'
+                      }}
+                    />
+                  ) : (
+                    <img
+                      src={wood.texture_url?.startsWith('http') ? wood.texture_url : `${import.meta.env.VITE_API_URL || 'http://localhost:8000'}${wood.texture_url}`.replace(/ /g, '%20')}
+                      alt={wood.name}
+                      onError={(e) => {
+                        e.target.style.display = 'none'
+                      }}
+                    />
+                  )}
                   <h4>{wood.name}</h4>
+                  <small style={{ color: '#666', display: 'block', marginBottom: '0.5rem' }}>
+                    {wood.texture_url}
+                  </small>
                   <button
                     onClick={() => handleDeleteWood(wood.id)}
                     className="btn-small btn-danger"
@@ -346,4 +390,3 @@ function AdminPanel() {
 }
 
 export default AdminPanel
-
