@@ -122,11 +122,18 @@ function Designer() {
                 {/* --- IMPROVED CAMERA CONTROLS --- */}
                 <OrbitControls 
                   makeDefault 
-                  target={[0, 1, 0]}      /* Focus on middle of door (height 1m) */
+                  target={[0, 1.5, 0]}    /* Focus on door at eye level */
                   enableDamping={true}    /* Smooth movement */
                   dampingFactor={0.05}
-                  minPolarAngle={0} 
-                  maxPolarAngle={Math.PI / 2 - 0.05} /* Stop camera from going under floor */
+                  
+                  /* Prevent camera from leaving the room */
+                  minDistance={2}         /* Can't zoom closer than 2 units (prevents going through walls) */
+                  maxDistance={8}         /* Can't zoom further than 8 units (keeps inside the 12x12 room) */
+                  
+                  /* Vertical angle limits */
+                  minPolarAngle={Math.PI / 6}        /* Can't look too high up */
+                  maxPolarAngle={Math.PI / 2 - 0.05} /* Can't go under the floor */
+                  
                   mouseButtons={{
                     LEFT: THREE.MOUSE.PAN,    /* Left Click = Move Up/Down/Left/Right */
                     MIDDLE: THREE.MOUSE.DOLLY,/* Scroll Wheel = Zoom */

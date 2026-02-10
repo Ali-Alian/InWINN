@@ -2,42 +2,67 @@ import { useMemo, useEffect, Suspense } from 'react'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 
-// --- 1. CONFIGURATION ---
-const DESIGN_KEYWORDS = {
-  1: 'flat',       // Matches "design_flat"
-  2: '3panel',     // Matches "design_3panel"
-  3: 'modern',     // Matches "modern_design"
-  5: 'flat',
-  6: '3panel'
+// Map design IDs (1-16) to mesh names in new_set.gltf
+const DESIGN_MAP = {
+  1: 'd_1',
+  2: 'd_2',
+  3: 'd_3',
+  4: 'd_4',
+  5: 'd_5',
+  6: 'd_6',
+  7: 'd_7',
+  8: 'd_8',
+  9: 'd_9',
+  10: 'd_10',
+  11: 'd_11',
+  12: 'd_12',
+  13: 'd_13',
+  14: 'd_14',
+  15: 'd_15',
+  16: 'd_16'
 }
 
 function DoorModel({ project }) {
-  // --- FILE PATH ---
-  const modelUrl = "http://localhost:8000/design/door_v3.gltf";
+  // NEW GLTF FILE
+  const modelUrl = "http://localhost:8000/design/new_set.gltf";
   const { scene } = useGLTF(modelUrl, true) 
 
-  // --- 2. SCALING ---
+  // Scaling
+  // Scaling
   useEffect(() => {
     if (scene && project) {
+      // 1. Define the conversion from Model Units (cm) to Scene Units (m)
+      // Since your model is in cm (e.g. 90 wide), we need to scale it down by 0.01
+      const UNIT_CONVERSION = 0.01;
+
+      // 2. Calculate the dynamic scaling factors
+      // We keep your logic: Target Size / Base Size
       let scaleX = project.door_width ? (project.door_width / 0.9) : 1;
       let scaleY = project.door_height ? (project.door_height / 2.1) : 1;
+
+      // Safety checks
       if (scaleX < 0.1) scaleX = 1;
       if (scaleY < 0.1) scaleY = 1;
-      scene.scale.set(scaleX, scaleY, 1);
+
+      // 3. Apply the scale COMBINED with the unit conversion
+      // We also scale Z by UNIT_CONVERSION to ensure the door thickness isn't 5 meters thick
+      scene.scale.set(
+        scaleX * UNIT_CONVERSION, 
+        scaleY * UNIT_CONVERSION, 
+        UNIT_CONVERSION
+      );
     }
   }, [scene, project])
-
-  // --- 3. MAIN LOGIC ---
+  // Main rendering logic
   useEffect(() => {
     if (!scene || !project) return;
 
-    const safeID = parseInt(project.door_design_id) || 1;
-    const targetKeyword = DESIGN_KEYWORDS[safeID] || 'flat';
-    const isModern = (targetKeyword === 'modern');
+    const designId = parseInt(project.door_design_id) || 1;
+    const targetDesign = DESIGN_MAP[designId] || 'd_1';
+    
+    console.log('🎨 Selected Design:', designId, '→', targetDesign);
 
-    console.log('🎨 Selected Design:', targetKeyword, 'isModern?', isModern);
-
-    // --- TEXTURE LOADER ---
+    // Texture loader
     const textureLoader = new THREE.TextureLoader();
     textureLoader.setCrossOrigin('anonymous');
 
@@ -51,6 +76,7 @@ function DoorModel({ project }) {
             mat.userData.originalColor = mat.color.clone();
             mat.userData.hasSavedOriginal = true;
         }
+        
         if (mode === 'original') {
             mat.map = mat.userData.originalMap; 
             mat.color.copy(mat.userData.originalColor); 
@@ -101,7 +127,7 @@ function DoorModel({ project }) {
         );
     }
 
-    // --- MAIN TRAVERSAL ---
+    // Scene traversal
     scene.traverse((child) => {
       child.frustumCulled = false; 
       const name = (child.name || '').toLowerCase();
@@ -111,57 +137,44 @@ function DoorModel({ project }) {
 
       let isVisible = false;
 
-      // --- FRAME: ALWAYS VISIBLE ---
+      // RULE 1: Frames - always visible
       if (name.includes('frame')) {
           isVisible = true;
           if (child.isMesh && project.frame_color_url) {
               loadAndApply(child, project.frame_color_url);
           }
-          console.log('  ✅ FRAME visible');
+          console.log('  ✅ FRAME:', name, '-> VISIBLE');
       }
-      // --- MODERN MODE ---
-      else if (isModern) {
-          // Show ANYTHING with 'modern' OR 'door2' in the name
-          if (name.includes('modern') || name.includes('door2')) {
-              isVisible = true;
-              // Apply texture only to modern_design
-              if (name.includes('modern_design') && child.isMesh && project.door_color_url) {
-                  loadAndApply(child, project.door_color_url);
-              }
-              console.log('  ✅', name, '-> VISIBLE (modern mode)');
-          } else {
-              isVisible = false;
-              console.log('  ❌', name, '-> HIDDEN (modern mode)');
-          }
+      
+      // RULE 2: Hardware - always visible for ALL designs
+      else if (name.includes('door_handel') || 
+               name.includes('top_hinges') || 
+               name.includes('center_hinges') || 
+               name.includes('bottom_hinges')) {
+          isVisible = true;
+          console.log('  ✅ HARDWARE:', name, '-> VISIBLE');
       }
-      // --- STANDARD MODE (Flat / 3-Panel) ---
-      else {
-          // EXPLICITLY HIDE modern parts AND door2
-          if (name.includes('modern') || name.includes('door2')) {
-              isVisible = false;
-              console.log('  ❌', name, '-> HIDDEN (blocking modern)');
-          }
-          // Show traditional hardware
-          else if (name.includes('handle_inner') || name.includes('handle_outer') || name.includes('bolt')) {
-              isVisible = true;
-              console.log('  ✅', name, '-> VISIBLE (hardware)');
-          }
-          // Show the selected door panel
-          else if (name.includes(targetKeyword)) {
+      
+      // RULE 3: Door designs (d_1 through d_16)
+      else if (name.startsWith('d_') && /^d_\d+$/.test(name)) {
+          if (name === targetDesign) {
               isVisible = true;
               if (child.isMesh && project.door_color_url) {
                   loadAndApply(child, project.door_color_url);
               }
-              console.log('  ✅', name, '-> VISIBLE (door panel)');
-          }
-          // Hide everything else
-          else {
+              console.log('  ✅ DOOR:', name, '-> VISIBLE (selected)');
+          } else {
               isVisible = false;
-              console.log('  ❌', name, '-> HIDDEN');
+              console.log('  ❌ DOOR:', name, '-> HIDDEN');
           }
       }
+      
+      // RULE 4: Everything else - hide
+      else {
+          isVisible = false;
+      }
 
-      // APPLY VISIBILITY
+      // Apply visibility
       child.visible = isVisible;
 
       // Force parent visible if child is visible

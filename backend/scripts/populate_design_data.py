@@ -2,11 +2,13 @@ import sys
 sys.path.append('/app')
 
 from app.database import SessionLocal
-from app.models import Wood, DoorDesign, FrameDesign
+from app.models import Wood, DoorDesign, FrameDesign, Project
 
 db = SessionLocal()
 
 print("🧹 Cleaning existing data...")
+# DELETE PROJECTS FIRST (they reference woods and designs)
+db.query(Project).delete()
 db.query(Wood).delete()
 db.query(DoorDesign).delete()
 db.query(FrameDesign).delete()
@@ -32,11 +34,24 @@ for wood_data in woods:
     db.add(wood)
     print(f"  ✓ Added: {wood_data['name']}")
 
-print("\n🚪 Adding door designs...")
+print("\n🚪 Adding door designs (16 designs)...")
 door_designs = [
-    {"id": 1, "name": "Flat Panel Door", "design_url": None, "is_active": True},
-    {"id": 2, "name": "3-Panel Door", "design_url": None, "is_active": True},
-    {"id": 3, "name": "Modern Door", "design_url": None, "is_active": True},
+    {"id": 1, "name": "Design 1", "design_url": None, "is_active": True},
+    {"id": 2, "name": "Design 2", "design_url": None, "is_active": True},
+    {"id": 3, "name": "Design 3", "design_url": None, "is_active": True},
+    {"id": 4, "name": "Design 4", "design_url": None, "is_active": True},
+    {"id": 5, "name": "Design 5", "design_url": None, "is_active": True},
+    {"id": 6, "name": "Design 6", "design_url": None, "is_active": True},
+    {"id": 7, "name": "Design 7", "design_url": None, "is_active": True},
+    {"id": 8, "name": "Design 8", "design_url": None, "is_active": True},
+    {"id": 9, "name": "Design 9", "design_url": None, "is_active": True},
+    {"id": 10, "name": "Design 10", "design_url": None, "is_active": True},
+    {"id": 11, "name": "Design 11", "design_url": None, "is_active": True},
+    {"id": 12, "name": "Design 12", "design_url": None, "is_active": True},
+    {"id": 13, "name": "Design 13", "design_url": None, "is_active": True},
+    {"id": 14, "name": "Design 14", "design_url": None, "is_active": True},
+    {"id": 15, "name": "Design 15", "design_url": None, "is_active": True},
+    {"id": 16, "name": "Design 16", "design_url": None, "is_active": True},
 ]
 
 for design_data in door_designs:
@@ -56,8 +71,9 @@ for frame_data in frame_designs:
 
 db.commit()
 print("\n✅ Database populated successfully!")
-print(f"   - {len(woods)} colors (5 textures + 4 hex colors)")
-print(f"   - {len(door_designs)} door designs")
+print(f"   - {len(woods)} colors")
+print(f"   - {len(door_designs)} door designs (NEW: 16 designs!)")
 print(f"   - {len(frame_designs)} frame designs")
+print("\n⚠️  Note: All existing projects were deleted")
 
 db.close()

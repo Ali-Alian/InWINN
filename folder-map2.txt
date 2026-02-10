@@ -55,14 +55,15 @@
 │   │   │   ├── Wood3.jpg
 │   │   │   ├── Wood4.jpg
 │   │   │   └── Wood5.jpg
-│   │   ├── Door_AO-Door_Metallic.png
-│   │   ├── Door_BaseColor.png
-│   │   ├── Door_Normal.png
-│   │   ├── door_v3.bin
-│   │   ├── door_v3.gltf
-│   │   ├── door2_baseColor.png
-│   │   ├── door2_metallicRoughness.png
-│   │   ├── door2_normal.png
+│   │   ├── door_v3
+│   │   │   ├── Door_AO-Door_Metallic.png
+│   │   │   ├── Door_BaseColor.png
+│   │   │   ├── Door_Normal.png
+│   │   │   ├── door_v3.bin
+│   │   │   ├── door_v3.gltf
+│   │   │   ├── door2_baseColor.png
+│   │   │   ├── door2_metallicRoughness.png
+│   │   │   └── door2_normal.png
 │   │   ├── New folder
 │   │   │   ├── Door_AO-Door_Metallic.png
 │   │   │   ├── Door_BaseColor.png
@@ -72,6 +73,8 @@
 │   │   │   ├── door2_baseColor.png
 │   │   │   ├── door2_metallicRoughness.png
 │   │   │   └── door2_normal.png
+│   │   ├── new_set.bin
+│   │   ├── new_set.gltf
 │   │   └── Old_desing
 │   │       ├── Door_AO-Door_Metallic.png
 │   │       ├── Door_BaseColor.png
@@ -200,6 +203,7 @@
 │   └── door2_normal.png
 ├── docker-compose.yml
 ├── folder-map.txt
+├── folder-map2.txt
 ├── frontend
 │   ├── Dockerfile
 │   ├── index.html
@@ -237,4 +241,4 @@
 ├── README.md
 └── SETUP.md
 
-40 directories, 198 files
+41 directories, 201 files
