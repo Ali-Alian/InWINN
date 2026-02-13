@@ -76,8 +76,9 @@
 .canvas-container {
   flex: 1;
   position: relative;
-  background: #000;
+  background: #1a1612;
   min-height: 400px;
+  overflow: hidden;
 }
 
 .designer-loading {
@@ -88,10 +89,3 @@
   font-size: 1.2rem;
   color: #666;
 }
-
-
-
-
-
-
-

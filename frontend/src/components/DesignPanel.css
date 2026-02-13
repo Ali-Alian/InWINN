@@ -1,3 +1,4 @@
+/* ── Panel shell ──────────────────────────────────────────────────────────── */
 .design-panel {
   width: 350px;
   background: white;
@@ -7,9 +8,15 @@
   overflow-y: auto;
 }
 
+/* ── Tabs ─────────────────────────────────────────────────────────────────── */
 .panel-tabs {
   display: flex;
   border-bottom: 1px solid #ddd;
+  /* sticky so tabs stay visible while scrolling the panel */
+  position: sticky;
+  top: 0;
+  background: white;
+  z-index: 2;
 }
 
 .panel-tabs button {
@@ -23,9 +30,7 @@
   transition: all 0.3s;
 }
 
-.panel-tabs button:hover {
-  background: #f5f5f5;
-}
+.panel-tabs button:hover { background: #f5f5f5; }
 
 .panel-tabs button.active {
   color: #667eea;
@@ -33,6 +38,7 @@
   font-weight: 600;
 }
 
+/* ── Content area ─────────────────────────────────────────────────────────── */
 .panel-content {
   flex: 1;
   padding: 1.5rem;
@@ -44,6 +50,124 @@
   font-size: 1.1rem;
 }
 
+/* ── Design navigation row (arrows + counter) ─────────────────────────────── */
+.design-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+  background: #f8f8f8;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+
+.design-nav-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1.5px solid #667eea;
+  background: white;
+  color: #667eea;
+  font-size: 20px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  transition: background 0.2s, color 0.2s;
+}
+
+.design-nav-btn:hover {
+  background: #667eea;
+  color: white;
+}
+
+.design-nav-counter {
+  font-size: 0.9rem;
+  color: #555;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+
+/* ── Scrollable design grid wrapper ──────────────────────────────────────── */
+.design-grid-scroll {
+  max-height: 340px;
+  overflow-y: auto;
+  border: 1px solid #e8e8e8;
+  border-radius: 8px;
+  padding: 8px;
+  margin-bottom: 0.5rem;
+  /* Custom scrollbar */
+  scrollbar-width: thin;
+  scrollbar-color: #ccc #f0f0f0;
+}
+
+.design-grid-scroll::-webkit-scrollbar        { width: 6px; }
+.design-grid-scroll::-webkit-scrollbar-track  { background: #f0f0f0; border-radius: 3px; }
+.design-grid-scroll::-webkit-scrollbar-thumb  { background: #ccc; border-radius: 3px; }
+.design-grid-scroll::-webkit-scrollbar-thumb:hover { background: #aaa; }
+
+/* ── Design grid ─────────────────────────────────────────────────────────── */
+.design-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.6rem;
+  margin-bottom: 0;    /* override original — spacing handled by scroll wrapper */
+}
+
+.design-item {
+  border: 2px solid #ddd;
+  border-radius: 8px;
+  padding: 0.5rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: center;
+  min-height: 90px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+.design-item:hover   { border-color: #667eea; background: #f8f9ff; }
+.design-item.selected {
+  border-color: #667eea;
+  background: #f0f4ff;
+  box-shadow: 0 0 0 2px rgba(102,126,234,0.25);
+}
+
+.design-item img {
+  width: 100%;
+  height: 70px;
+  object-fit: cover;
+  border-radius: 4px;
+  margin-bottom: 0.4rem;
+}
+
+.design-item span {
+  font-size: 0.8rem;
+  color: #333;
+  line-height: 1.2;
+}
+
+/* Placeholder when no thumbnail URL is available */
+.design-placeholder {
+  width: 100%;
+  height: 70px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #e8e8e8, #d0d0d0);
+  border-radius: 4px;
+  margin-bottom: 0.4rem;
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: #888;
+}
+
+/* ── Wood / color grid ───────────────────────────────────────────────────── */
 .wood-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -60,18 +184,12 @@
   text-align: center;
 }
 
-.wood-item:hover {
-  border-color: #667eea;
-}
-
-.wood-item.selected {
-  border-color: #667eea;
-  background: #f0f4ff;
-}
+.wood-item:hover         { border-color: #667eea; }
+.wood-item.selected      { border-color: #667eea; background: #f0f4ff; }
 
 .wood-item img {
   width: 100%;
-  height: 120px;
+  height: 80px;
   object-fit: cover;
   object-position: center;
   border-radius: 4px;
@@ -81,62 +199,12 @@
 }
 
 .wood-item img[src=""],
-.wood-item img:not([src]) {
-  display: none;
-}
+.wood-item img:not([src]) { display: none; }
 
-.wood-item span {
-  display: block;
-  font-size: 0.9rem;
-  color: #333;
-}
+.wood-item span { display: block; font-size: 0.9rem; color: #333; }
 
-.design-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1rem;
-  margin-bottom: 2rem;
-}
-
-.design-item {
-  border: 2px solid #ddd;
-  border-radius: 8px;
-  padding: 1rem;
-  cursor: pointer;
-  transition: all 0.3s;
-  text-align: center;
-  min-height: 100px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-}
-
-.design-item:hover {
-  border-color: #667eea;
-}
-
-.design-item.selected {
-  border-color: #667eea;
-  background: #f0f4ff;
-}
-
-.design-item img {
-  width: 100%;
-  height: 80px;
-  object-fit: cover;
-  border-radius: 4px;
-  margin-bottom: 0.5rem;
-}
-
-.design-item span {
-  font-size: 0.9rem;
-  color: #333;
-}
-
-.input-group {
-  margin-bottom: 1.5rem;
-}
+/* ── Size / input section ────────────────────────────────────────────────── */
+.input-group { margin-bottom: 1.5rem; }
 
 .input-group label {
   display: block;
@@ -157,6 +225,3 @@
   outline: none;
   border-color: #667eea;
 }
-
-
-
