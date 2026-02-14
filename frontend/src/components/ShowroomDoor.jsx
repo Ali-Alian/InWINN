@@ -7,7 +7,7 @@ const MODEL_URL = "http://localhost:8000/design/new_set.gltf"
 // Preload so all instances share the same cached GLTF
 useGLTF.preload(MODEL_URL)
 
-function ShowroomDoorModel({ designId, colorUrl, isCenter }) {
+function ShowroomDoorModel({ designId, colorUrl, frameColorUrl, isCenter }) {
   const { scene: originalScene } = useGLTF(MODEL_URL, true)
 
   // ── clonedScene is created ONCE when originalScene is first available ───────
@@ -36,7 +36,8 @@ function ShowroomDoorModel({ designId, colorUrl, isCenter }) {
     const textureLoader = new THREE.TextureLoader()
     textureLoader.setCrossOrigin('anonymous')
 
-    scene.scale.set(0.01, 0.01, 0.01)
+    scene.scale.set(0.014, 0.014, 0.014)
+    scene.position.set(0, 0, 0)   // y controlled by ArcGallery group only
 
     scene.traverse((child) => {
       child.frustumCulled = false
@@ -47,6 +48,35 @@ function ShowroomDoorModel({ designId, colorUrl, isCenter }) {
       // Frame — always visible
       if (name.includes('frame')) {
         child.visible = true
+        if (child.isMesh && frameColorUrl) {
+          if (!child.userData.ownFrameMaterial) {
+            child.material = child.material.clone()
+            child.userData.ownFrameMaterial = true
+          }
+          if (frameColorUrl.startsWith('#')) {
+            child.material.color.set(frameColorUrl)
+            child.material.map         = null
+            child.material.needsUpdate = true
+          } else {
+            const parts    = frameColorUrl.split('/')
+            const filename = parts.pop()
+            const finalUrl = `http://localhost:8000/design/colors/${filename}?t=${Date.now()}`
+            const frameLoader = new THREE.TextureLoader()
+            frameLoader.load(finalUrl, (texture) => {
+              texture.wrapS      = THREE.ClampToEdgeWrapping
+              texture.wrapT      = THREE.ClampToEdgeWrapping
+              texture.colorSpace = THREE.SRGBColorSpace
+              texture.anisotropy = 16
+              if (child.material) {
+                child.material.map          = texture
+                child.material.color.setHex(0xffffff)
+                child.material.roughness    = 0.85
+                child.material.metalness    = 0.0
+                child.material.needsUpdate  = true
+              }
+            })
+          }
+        }
         return
       }
 
@@ -58,6 +88,13 @@ function ShowroomDoorModel({ designId, colorUrl, isCenter }) {
         name.includes('bottom_hinges')
       ) {
         child.visible = true
+        if (child.isMesh) {
+          child.material = child.material.clone()
+          child.material.color.set('#C0C0C0')
+          child.material.roughness  = 0.15
+          child.material.metalness  = 0.95
+          child.material.needsUpdate = true
+  }
         return
       }
 
@@ -85,13 +122,23 @@ function ShowroomDoorModel({ designId, colorUrl, isCenter }) {
             const finalUrl = `http://localhost:8000/design/colors/${filename}?t=${Date.now()}`
 
             textureLoader.load(finalUrl, (texture) => {
-              texture.wrapS       = THREE.RepeatWrapping
-              texture.wrapT       = THREE.RepeatWrapping
-              texture.colorSpace  = THREE.SRGBColorSpace
+              texture.wrapS      = THREE.ClampToEdgeWrapping
+              texture.wrapT      = THREE.ClampToEdgeWrapping
+              texture.repeat.set(1, .5)
+              // texture.rotation = Math.PI / 2;
+              texture.center.set(0.5, 0.5);
+              texture.colorSpace = THREE.SRGBColorSpace
+            texture.anisotropy = 16
               if (child.material) {
-                child.material.map   = texture
-                child.material.color.setHex(0xffffff)
-                child.material.needsUpdate = true
+                child.material.map          = texture
+  child.material.color.setHex(0xffffff)
+
+  // Make it look like real wood — not plastic
+  child.material.roughness    = 0.85   // wood is not shiny — high roughness
+  child.material.metalness    = 0.0    // wood is not metal — zero metalness
+  child.material.envMapIntensity = 0.3 // reduce environment reflection
+  
+  child.material.needsUpdate  = true
               }
             })
           }
@@ -107,19 +154,20 @@ function ShowroomDoorModel({ designId, colorUrl, isCenter }) {
     })
     // NOTE: clonedScene.current is intentionally NOT in the dep array here —
     // we only want this effect to re-run when design or colour actually changes.
-  }, [designId, colorUrl, isCenter]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [designId, colorUrl, frameColorUrl, isCenter]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!clonedScene.current) return null
   return <primitive object={clonedScene.current} />
 }
 
-function ShowroomDoor({ designId, colorUrl, isCenter, onClick }) {
+function ShowroomDoor({ designId, colorUrl, frameColorUrl, isCenter, onClick }) {
   return (
     <group onClick={onClick} style={{ cursor: 'pointer' }}>
       <Suspense fallback={null}>
         <ShowroomDoorModel
           designId={designId}
           colorUrl={colorUrl}
+          frameColorUrl={frameColorUrl}
           isCenter={isCenter}
         />
       </Suspense>

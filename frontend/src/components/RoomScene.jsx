@@ -4,10 +4,11 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import ShowroomDoor from './ShowroomDoor'
 
+// Door Positions
 const TOTAL_DESIGNS = 16
 const ARC_VISIBLE   = 5
 const ARC_RADIUS    = 5.5
-const ARC_SPREAD    = Math.PI * 0.55
+const ARC_SPREAD    = Math.PI * 0.5
 
 // ─── Textures (identical to original) ─────────────────────────────────────────
 
@@ -281,17 +282,17 @@ function GeoSculpture({ position }) {
       {/* Slim square pedestal */}
       <mesh position={[0, 0.5, 0]} castShadow receiveShadow>
         <boxGeometry args={[0.28, 1.0, 0.28]} />
-        <meshStandardMaterial color="#FAFAF8" roughness={0.3} metalness={0.05} />
+        <meshStandardMaterial color="#666666" roughness={0.3} metalness={0.05} />
       </mesh>
       {/* Top cap */}
       <mesh position={[0, 1.01, 0]}>
         <boxGeometry args={[0.32, 0.02, 0.32]} />
-        <meshStandardMaterial color="#E0DDD8" roughness={0.2} metalness={0.1} />
+        <meshStandardMaterial color="#5c400f" roughness={0.2} metalness={0.1} />
       </mesh>
       {/* Dark polished sphere */}
       <mesh position={[0, 1.25, 0]} castShadow>
         <sphereGeometry args={[0.18, 32, 32]} />
-        <meshStandardMaterial color="#1C1C1C" roughness={0.05} metalness={0.9} />
+        <meshStandardMaterial color="#242020" roughness={0.05} metalness={0.9} />
       </mesh>
     </group>
   )
@@ -329,7 +330,7 @@ function WallBranding({ position, rotation }) {
             font="https://raw.githubusercontent.com/mrdoob/three.js/master/examples/fonts/helvetiker_regular.typeface.json"
             size={0.2} height={0.06} position={[0, -0.75, 0]}
           >
-            UPVC DOOR WINDOW
+            UPVC, DOOR, WINDOW
             <meshStandardMaterial color="#520505" metalness={0.6} roughness={0.3} />
           </Text3D>
         </group>
@@ -343,16 +344,16 @@ function WallBranding({ position, rotation }) {
 // is at z = -7).  Not in the middle of the room (z=0), not flush to the back.
 // Width 13 m, depth 2 m, height 0.28 m.  Slight curved front edge.
 const STAGE_Z     = -3.5   // position along z  (-7 = back wall, 0 = center, +7 = front)
-const STAGE_W     = 13     // width  x
-const STAGE_H     = 0.28   // how high it rises from the floor
-const STAGE_D     = 2.0    // depth  z
+const STAGE_W     = 10     // width  x
+const STAGE_H     = 0.30   // how high it rises from the floor
+const STAGE_D     = 1.0    // depth  z
 
 function createMarbleTexture() {
   const canvas = document.createElement('canvas')
   canvas.width = 512; canvas.height = 256
   const ctx    = canvas.getContext('2d')
   // Base — light warm grey
-  ctx.fillStyle = '#D6D0C8'
+  ctx.fillStyle = '#7f7c7a'
   ctx.fillRect(0, 0, 512, 256)
   // Veins
   for (let i = 0; i < 22; i++) {
@@ -377,28 +378,35 @@ function createMarbleTexture() {
 function Stage() {
   const marbleTex = useMemo(() => createMarbleTexture(), [])
   return (
-    <group position={[0, STAGE_H, STAGE_Z]}>
-      {/* Main slab */}
+    <group position={[0, 0, STAGE_Z]}>
+      {/* Main slab — bottom at y=0, top at y=STAGE_H */}
       <mesh position={[0, STAGE_H / 2, 0]} receiveShadow castShadow>
-        <boxGeometry args={[STAGE_W, STAGE_H, STAGE_D]} />
+        {/* <boxGeometry args={[STAGE_W, STAGE_H, STAGE_D]} /> */}
+        <cylinderGeometry args={[5, 5, STAGE_H, 70]} />
         <meshStandardMaterial map={marbleTex} roughness={0.22} metalness={0.06} />
       </mesh>
-
-      {/* Curved front edge strip — darker polished band */}
-      <mesh position={[0, STAGE_H, STAGE_D / 2 - 0.01]}>
+{/*       
+      //Curved front edge strip — darker polished band 
+      <mesh position={[0, STAGE_H + 0.02, STAGE_D / 2 - 0.01]}>
         <boxGeometry args={[STAGE_W, 0.04, 0.06]} />
-        <meshStandardMaterial color="#A09890" roughness={0.12} metalness={0.5} />
+        <meshStandardMaterial color="#e57a0e" roughness={0.12} metalness={0.5} />
       </mesh>
 
-      {/* Left & right side edge strips */}
-      <mesh position={[-STAGE_W / 2 + 0.01, STAGE_H, 0]}>
+      //Left & right side edge strips 
+      <mesh position={[-STAGE_W / 2 + 0.01, STAGE_H + 0.02, 0]}>
         <boxGeometry args={[0.06, 0.04, STAGE_D]} />
-        <meshStandardMaterial color="#A09890" roughness={0.12} metalness={0.5} />
+        <meshStandardMaterial color="#e57a0e" roughness={0.12} metalness={0.5} />
       </mesh>
-      <mesh position={[STAGE_W / 2 - 0.01, STAGE_H, 0]}>
+      <mesh position={[STAGE_W / 2 - 0.01, STAGE_H + 0.02, 0]}>
         <boxGeometry args={[0.06, 0.04, STAGE_D]} />
-        <meshStandardMaterial color="#A09890" roughness={0.12} metalness={0.5} />
-      </mesh>
+        <meshStandardMaterial color="#e57a0e" roughness={0.12} metalness={0.5} />
+      </mesh> 
+      */}
+      {/* Circular edge strip — runs all the way around */}
+    <mesh position={[0, STAGE_H + 0.02, 0]} rotation={[Math.PI / 2, 0, 0]}>
+      <torusGeometry args={[5, 0.03, 15, 100]} />
+      <meshStandardMaterial color="#e57a0e" roughness={0.12} metalness={0.5} />
+    </mesh>
 
       {/* Soft LED strip light along the front base */}
       <pointLight position={[0, 0.06, STAGE_D / 2 + 0.1]} intensity={0.35} distance={8} decay={2} color="#E8D8B0" />
@@ -442,15 +450,16 @@ function ArcGallery({ selectedDesignId, onSelect, project }) {
     })
   }, [selectedDesignId])
 
-  // Place the gallery on top of the stage — y offset = STAGE_H, z = STAGE_Z + small inset
+  // Place the gallery on top of the stage — y = STAGE_H is exactly the stage top surface
   return (
     <group position={[0, STAGE_H, STAGE_Z + 0.3]}>
       {slots.map(({ id, offset }) => {
         const isCenter = offset === 0
-        const angle    = (offset / (ARC_VISIBLE - 1)) * ARC_SPREAD - ARC_SPREAD / 2
+        // Gallery of door andgle the left and right
+        const angle = (offset / (ARC_VISIBLE - 1)) * ARC_SPREAD - ARC_SPREAD / 20
         const x        = Math.sin(angle) * ARC_RADIUS
         const z        = -Math.cos(angle) * ARC_RADIUS + ARC_RADIUS - 1
-        const rotY     = -angle * 0.75
+        const rotY     = -angle * 1
         const scale    = isCenter ? 1.0 : Math.abs(offset) === 1 ? 0.76 : 0.55
 
         return (
@@ -477,7 +486,7 @@ function ArcGallery({ selectedDesignId, onSelect, project }) {
             {isCenter && (
               <SpotLight
                 position={[0, 4.5, 1.5]}
-                intensity={4}
+                intensity={0.1}
                 angle={0.3}
                 penumbra={0.7}
                 color="#FFF5E0"
@@ -508,6 +517,7 @@ function ArcGallery({ selectedDesignId, onSelect, project }) {
             <ShowroomDoor
               designId={id}
               colorUrl={isCenter ? project?.door_color_url : null}
+              frameColorUrl={isCenter ? project?.frame_color_url : null}
               isCenter={isCenter}
             />
           </AnimatedDoorSlot>
@@ -529,7 +539,7 @@ function RoomScene({ project, onUpdate }) {
   return (
     <>
       {/* ── Lighting (identical to original) ─────────────────────── */}
-      <ambientLight intensity={0.3} color="#FFF5E8" />
+      <ambientLight intensity={0.1} color="#FFF5E8" />
       <directionalLight position={[4, 8, 4]} intensity={0.5} color="#FFF8DC" castShadow
         shadow-mapSize-width={1024} shadow-mapSize-height={1024} />
       <pointLight position={[0, 4.7, 0]} intensity={0.55} distance={14} decay={2} />
