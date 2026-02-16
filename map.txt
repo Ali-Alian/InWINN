@@ -58,6 +58,7 @@
 │   │   ├── new_set.bin
 │   │   └── new_set.gltf
 │   ├── Dockerfile
+│   ├── local.env
 │   ├── requirements.txt
 │   └── scripts
 │       ├── create_admin.py
@@ -135,4 +136,4 @@
 ├── README.md
 └── SETUP.md
 
-28 directories, 108 files
+28 directories, 109 files

@@ -2,7 +2,10 @@ import { useEffect, useRef, Suspense } from 'react'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 
-const MODEL_URL = "http://localhost:8000/design/new_set.gltf"
+// const MODEL_URL = "http://localhost:8000/design/new_set.gltf"
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
+const MODEL_URL = `${API_URL}/design/new_set.gltf`
 
 // Preload so all instances share the same cached GLTF
 useGLTF.preload(MODEL_URL)
