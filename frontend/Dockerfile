@@ -22,7 +22,7 @@ CMD ["serve", "-s", "dist", "-l", "3000"]
 
 ### Change 2 — Fix `backend/requirements.txt`
 
-Open `backend/requirements.txt`. Remove these two lines:
-```
-django==4.2.7
-django-cors-headers==4.3.1
+# Open `backend/requirements.txt`. Remove these two lines:
+# ```
+# django==4.2.7
+# django-cors-headers==4.3.1

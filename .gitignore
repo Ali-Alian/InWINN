@@ -54,8 +54,9 @@ build/
 *.log
 
 
+${{ Postgres.DATABASE_URL }}
 
 
+postgresql://postgres:qbYjrGJfYVycPJFvBzqiQKIHxnAPwLWD@trolley.proxy.rlwy.net:26754/railway
 
-
-
+inwinn-production-6945.up.railway.app
