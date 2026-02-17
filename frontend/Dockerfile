@@ -13,4 +13,12 @@ RUN npm install -g serve
 
 EXPOSE 3000
 
-CMD sh -c "serve -s dist -l tcp://0.0.0.0:${PORT:-3000}"
+CMD ["serve", "-s", "dist", "-l", "3000"]
+
+
+### Change 2 — Fix `backend/requirements.txt`
+
+# Open `backend/requirements.txt`. Remove these two lines:
+# ```
+# django==4.2.7
+# django-cors-headers==4.3.1
