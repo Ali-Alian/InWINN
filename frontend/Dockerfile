@@ -13,7 +13,7 @@ RUN npm install -g serve
 
 EXPOSE 3000
 
-CMD ["serve", "-s", "dist", "-l", "3000"]
+CMD ["serve", "-s", "dist", "-p", "3000"]
 
 
 ### Change 2 — Fix `backend/requirements.txt`
