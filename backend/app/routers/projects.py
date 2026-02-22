@@ -14,7 +14,21 @@ async def create_project(
     current_user: User = Depends(get_current_active_user),
     db: Session = Depends(get_db)
 ):
-    db_project = Project(**project.dict(), user_id=current_user.id)
+    # Check project limit (10 per user)
+    project_count = db.query(Project).filter(Project.user_id == current_user.id).count()
+    if project_count >= 10:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Maximum of 10 projects allowed per user. Please delete old projects to create new ones."
+        )
+    
+    # Auto-generate project name if empty
+    project_data = project.dict()
+    if not project_data.get('name') or project_data['name'].strip() == '':
+        project_data['name'] = f"{project_data.get('company_name', 'Project')} - Door Design"
+    
+    # Create project with pending status
+    db_project = Project(**project_data, user_id=current_user.id, status='pending')
     db.add(db_project)
     db.commit()
     db.refresh(db_project)
@@ -62,6 +76,13 @@ async def update_project(
             detail="Project not found"
         )
     
+    # Only allow editing pending projects
+    if project.status != 'pending':
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Cannot edit {project.status} projects. Only pending projects can be modified."
+        )
+    
     update_data = project_update.dict(exclude_unset=True)
     for field, value in update_data.items():
         setattr(project, field, value)
@@ -88,10 +109,3 @@ async def delete_project(
     db.delete(project)
     db.commit()
     return None
-
-
-
-
-
-
-

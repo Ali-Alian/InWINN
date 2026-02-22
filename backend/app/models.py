@@ -65,9 +65,9 @@ class Project(Base):
     wood_id = Column(Integer, ForeignKey("woods.id"))
     door_color_url = Column(String(500))  # URL to color texture
     door_design_id = Column(Integer, ForeignKey("door_designs.id"))
-    door_width = Column(Float, default=0.9)  # in meters
-    door_height = Column(Float, default=2.1)  # in meters
-    door_thickness = Column(Float, default=0.04)  # in meters
+    door_width = Column(Float, default=1.5)  # in meters - CHANGED from 0.9
+    door_height = Column(Float, default=2.2)  # in meters - CHANGED from 2.1
+    door_thickness = Column(Float, default=0.05)  # in meters - CHANGED from 0.04
     
     # Frame specifications
     frame_design_id = Column(Integer, ForeignKey("frame_designs.id"))
@@ -78,6 +78,20 @@ class Project(Base):
     model_3d_id = Column(Integer, ForeignKey("models_3d.id"))
     exported_gltf_url = Column(String(500))  # URL to exported glTF file
     
+    # Client Information - NEW FIELDS
+    company_name = Column(String(255))
+    client_full_name = Column(String(255))
+    client_phone = Column(String(50))
+    quantity = Column(Integer, default=1)
+    delivery_method = Column(String(50))  # 'delivery' or 'pickup'
+    delivery_address = Column(Text)
+    
+    # Approval System - NEW FIELDS
+    status = Column(String(50), default='pending')  # 'pending', 'approved', 'rejected'
+    rejection_reason = Column(Text)
+    rejected_at = Column(DateTime(timezone=True))
+    approved_at = Column(DateTime(timezone=True))
+    
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
     
@@ -86,10 +100,3 @@ class Project(Base):
     door_design = relationship("DoorDesign")
     frame_design = relationship("FrameDesign")
     model_3d = relationship("Model3D")
-
-
-
-
-
-
-
