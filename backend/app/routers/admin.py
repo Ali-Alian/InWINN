@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from app.security import get_current_user
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 from typing import List
@@ -142,3 +143,34 @@ async def toggle_user_active(
     db.refresh(user)
     return user
 
+@router.post("/make-first-admin")
+async def make_first_admin(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Makes the current user an admin IF there are no other admins.
+    This is a one-time setup endpoint.
+    """
+    # Check if any admins exist
+    admin_count = db.query(func.count(User.id)).filter(User.is_admin == True).scalar()
+    
+    if admin_count > 0:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="An admin already exists. Contact existing admin for permissions."
+        )
+    
+    # Make this user admin
+    current_user.is_admin = True
+    db.commit()
+    db.refresh(current_user)
+    
+    return {
+        "message": "You are now an admin!",
+        "user": {
+            "id": current_user.id,
+            "email": current_user.email,
+            "is_admin": current_user.is_admin
+        }
+    }
