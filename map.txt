@@ -57,10 +57,10 @@
 │   │   │   └── Wood5.jpg
 │   │   ├── new_set.bin
 │   │   └── new_set.gltf
-│   ├── Dockerfile
 │   ├── local.env
 │   ├── requirements.txt
 │   └── scripts
+│       ├── add_project_fields.py
 │       ├── create_admin.py
 │       ├── init_db.py
 │       └── populate_design_data.py
@@ -99,7 +99,6 @@
 │           └── door2_normal.png
 ├── docker-compose.yml
 ├── frontend
-│   ├── Dockerfile
 │   ├── index.html
 │   ├── node_modules
 │   ├── package.json
@@ -114,6 +113,8 @@
 │   │   │   ├── Door.jsx
 │   │   │   ├── ErrorBoundary.jsx
 │   │   │   ├── RoomScene.jsx
+│   │   │   ├── SaveProjectPopup.css
+│   │   │   ├── SaveProjectPopup.jsx
 │   │   │   └── ShowroomDoor.jsx
 │   │   ├── index.css
 │   │   ├── main.jsx
@@ -131,9 +132,10 @@
 │   │   └── store
 │   │       └── authStore.js
 │   └── vite.config.js
+├── important_info.txt
 ├── map.txt
 ├── QUICKSTART.md
 ├── README.md
 └── SETUP.md
 
-28 directories, 109 files
+28 directories, 111 files

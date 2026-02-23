@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { createPortal } from 'react-dom'
 import './SaveProjectPopup.css'
 
 function SaveProjectPopup({ project, onSave, onCancel }) {
@@ -24,7 +25,6 @@ function SaveProjectPopup({ project, onSave, onCancel }) {
       ...prev,
       [name]: type === 'number' ? parseFloat(value) || 0 : value
     }))
-    // Clear error when user starts typing
     if (errors[name]) {
       setErrors(prev => ({ ...prev, [name]: null }))
     }
@@ -32,38 +32,14 @@ function SaveProjectPopup({ project, onSave, onCancel }) {
 
   const validate = () => {
     const newErrors = {}
-    
-    if (!formData.company_name.trim()) {
-      newErrors.company_name = 'Company name is required'
-    }
-    
-    if (!formData.client_full_name.trim()) {
-      newErrors.client_full_name = 'Client name is required'
-    }
-    
-    if (!formData.client_phone.trim()) {
-      newErrors.client_phone = 'Phone number is required'
-    }
-    
-    if (formData.quantity < 1 || formData.quantity > 10) {
-      newErrors.quantity = 'Quantity must be between 1 and 10'
-    }
-    
-    if (formData.door_width <= 0 || formData.door_width > 5) {
-      newErrors.door_width = 'Width must be between 0 and 5 meters'
-    }
-    
-    if (formData.door_height <= 0 || formData.door_height > 5) {
-      newErrors.door_height = 'Height must be between 0 and 5 meters'
-    }
-    
-    if (formData.door_thickness <= 0 || formData.door_thickness > 0.5) {
-      newErrors.door_thickness = 'Thickness must be between 0 and 0.5 meters'
-    }
-    
-    if (formData.delivery_method === 'delivery' && !formData.delivery_address.trim()) {
-      newErrors.delivery_address = 'Delivery address is required'
-    }
+    if (!formData.company_name.trim()) newErrors.company_name = 'Company name is required'
+    if (!formData.client_full_name.trim()) newErrors.client_full_name = 'Client name is required'
+    if (!formData.client_phone.trim()) newErrors.client_phone = 'Phone number is required'
+    if (formData.quantity < 1 || formData.quantity > 10) newErrors.quantity = 'Quantity must be between 1 and 10'
+    if (formData.door_width <= 0 || formData.door_width > 5) newErrors.door_width = 'Width must be between 0 and 5 meters'
+    if (formData.door_height <= 0 || formData.door_height > 5) newErrors.door_height = 'Height must be between 0 and 5 meters'
+    if (formData.door_thickness <= 0 || formData.door_thickness > 0.5) newErrors.door_thickness = 'Thickness must be between 0 and 0.5 meters'
+    if (formData.delivery_method === 'delivery' && !formData.delivery_address.trim()) newErrors.delivery_address = 'Delivery address is required'
     
     setErrors(newErrors)
     return Object.keys(newErrors).length === 0
@@ -73,24 +49,17 @@ function SaveProjectPopup({ project, onSave, onCancel }) {
     e.preventDefault()
     e.stopPropagation()
     
-    console.log('Form submit clicked')
-    
-    if (!validate()) {
-      console.log('Validation failed:', errors)
-      return
-    }
+    if (!validate()) return
     
     setLoading(true)
     
     try {
-      // Auto-generate name if empty
       const projectData = {
         ...project,
         ...formData,
-        name: formData.name.trim() || `${formData.company_name} - Door Design`
+        name: formData.name.trim() || `${formData.company_name} Door Design`
       }
       
-      console.log('Saving project:', projectData)
       await onSave(projectData)
     } catch (error) {
       console.error('Save failed:', error)
@@ -101,13 +70,12 @@ function SaveProjectPopup({ project, onSave, onCancel }) {
   }
 
   const handleOverlayClick = (e) => {
-    // Only close if clicking the dark overlay, not the popup itself
     if (e.target.classList.contains('popup-overlay')) {
       onCancel()
     }
   }
 
-  return (
+  const popupContent = (
     <div className="popup-overlay" onClick={handleOverlayClick}>
       <div className="popup-container" onClick={(e) => e.stopPropagation()}>
         <div className="popup-header">
@@ -125,7 +93,6 @@ function SaveProjectPopup({ project, onSave, onCancel }) {
         <form onSubmit={handleSubmit} className="popup-form">
           <div className="form-section">
             <h3>Project Information</h3>
-            
             <div className="form-field">
               <label htmlFor="popup-name">Project Name (optional)</label>
               <input
@@ -137,13 +104,12 @@ function SaveProjectPopup({ project, onSave, onCancel }) {
                 placeholder="Leave empty to auto-generate"
                 autoComplete="off"
               />
-              <small>If left empty, will be: "{formData.company_name || 'Company'} - Door Design"</small>
+              <small>If left empty, will be: "{formData.company_name || 'Company'} Door Design"</small>
             </div>
           </div>
 
           <div className="form-section">
             <h3>Client Details</h3>
-            
             <div className="form-field">
               <label htmlFor="popup-company">Company Name *</label>
               <input
@@ -211,7 +177,6 @@ function SaveProjectPopup({ project, onSave, onCancel }) {
 
           <div className="form-section">
             <h3>Door Dimensions</h3>
-            
             <div className="form-row">
               <div className="form-field">
                 <label htmlFor="popup-width">Width (m) *</label>
@@ -268,7 +233,6 @@ function SaveProjectPopup({ project, onSave, onCancel }) {
 
           <div className="form-section">
             <h3>Delivery Method</h3>
-            
             <div className="form-field">
               <label>
                 <input
@@ -332,6 +296,9 @@ function SaveProjectPopup({ project, onSave, onCancel }) {
       </div>
     </div>
   )
+
+  // This is the magic teleport function that fixes the overlapping bugs
+  return createPortal(popupContent, document.body)
 }
 
 export default SaveProjectPopup

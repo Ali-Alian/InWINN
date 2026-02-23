@@ -2,16 +2,15 @@
   position: fixed;
   top: 0;
   left: 0;
-  right: 0;
-  bottom: 0;
+  width: 100vw;
+  height: 100vh;
   background: rgba(0, 0, 0, 0.85);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 999999 !important;
+  z-index: 2147483647; /* Maximum possible z-index in browsers */
   padding: 20px;
-  overflow-y: auto;
-  pointer-events: all !important;
+  box-sizing: border-box;
 }
 
 .popup-container {
@@ -23,8 +22,6 @@
   overflow-y: auto;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
   position: relative;
-  z-index: 1000000 !important;
-  pointer-events: all !important;
 }
 
 .popup-header {
@@ -90,7 +87,6 @@
 .form-field {
   margin-bottom: 16px;
   position: relative;
-  z-index: 1;
 }
 
 .form-field label {
@@ -114,10 +110,7 @@
   font-family: inherit;
   transition: border-color 0.2s;
   background: white;
-  pointer-events: all;
-  cursor: text;
-  position: relative;
-  z-index: 2;
+  box-sizing: border-box;
 }
 
 .form-field input:focus,
@@ -156,7 +149,6 @@
 .form-field input[type="radio"] {
   margin-right: 8px;
   cursor: pointer;
-  pointer-events: all;
 }
 
 .form-field label:has(input[type="radio"]) {
@@ -184,9 +176,6 @@
   cursor: pointer;
   border: none;
   transition: all 0.2s;
-  pointer-events: all !important;
-  position: relative;
-  z-index: 10;
 }
 
 .popup-actions .btn-primary {
