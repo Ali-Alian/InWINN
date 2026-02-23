@@ -6,6 +6,7 @@ import * as THREE from 'three'
 import api from '../api/api'
 import RoomScene from '../components/RoomScene'
 import DesignPanel from '../components/DesignPanel'
+import SaveProjectPopup from '../components/SaveProjectPopup'
 import ErrorBoundary from '../components/ErrorBoundary'
 import './Designer.css'
 
@@ -22,14 +23,7 @@ function Loader() {
 }
 
 // ─── Stable scene proxy ───────────────────────────────────────────────────────
-// This component lives permanently inside <Canvas>.
-// It reads project data from a ref (not state) so changes to `project` never
-// cause React to re-render the Canvas subtree — which was destroying and
-// recreating OrbitControls on every color / design selection.
 function SceneProxy({ projectRef, onUpdateRef }) {
-  // We still need RoomScene to re-render when project changes, so we poll
-  // the ref on a short interval and force a local re-render only inside this
-  // small component — the Canvas wrapper itself stays untouched.
   const [, forceUpdate] = useState(0)
 
   useEffect(() => {
@@ -53,7 +47,6 @@ function SceneShell({ projectRef, onUpdateRef }) {
 
       <SceneProxy projectRef={projectRef} onUpdateRef={onUpdateRef} />
 
-      {/* ── Original camera controls — every prop identical to original ── */}
       <OrbitControls
         makeDefault
         target={[0, 1.5, 0]}
@@ -64,9 +57,9 @@ function SceneShell({ projectRef, onUpdateRef }) {
         minPolarAngle={Math.PI / 6}
         maxPolarAngle={Math.PI / 2 - 0.05}
         mouseButtons={{
-          LEFT:   THREE.MOUSE.PAN,    // Left drag  = pan
-          MIDDLE: THREE.MOUSE.DOLLY,  // Scroll     = zoom
-          RIGHT:  THREE.MOUSE.ROTATE, // Right drag = rotate
+          LEFT:   THREE.MOUSE.PAN,
+          MIDDLE: THREE.MOUSE.DOLLY,
+          RIGHT:  THREE.MOUSE.ROTATE,
         }}
       />
     </Suspense>
@@ -84,10 +77,10 @@ function Designer() {
   const [frameDesigns, setFrameDesigns] = useState([])
   const [models3D,     setModels3D]     = useState([])
   const [loading,      setLoading]      = useState(true)
+  const [showSavePopup, setShowSavePopup] = useState(false)
 
   const navigate = useNavigate()
 
-  // Refs let SceneShell always read the latest values without re-rendering
   const projectRef  = useRef(null)
   const onUpdateRef = useRef(null)
 
@@ -118,9 +111,9 @@ function Designer() {
           wood_id:        woodsRes.data[0]?.id          || null,
           door_color_url: woodsRes.data[0]?.texture_url || null,
           door_design_id: 1,
-          door_width:     0.9,
-          door_height:    2.1,
-          door_thickness: 0.04,
+          door_width:     1.5,
+          door_height:    2.2,
+          door_thickness: 0.05,
           frame_design_id: null,
           frame_color_url: null,
           frame_thickness: 0.1,
@@ -139,7 +132,6 @@ function Designer() {
     }
   }
 
-  // Keep ref in sync with state
   useEffect(() => { projectRef.current = project }, [project])
 
   const handleProjectUpdate = useCallback((updates) => {
@@ -150,24 +142,26 @@ function Designer() {
     })
   }, [])
 
-  // Always point to latest handler without re-rendering SceneShell
   onUpdateRef.current = handleProjectUpdate
 
-  const handleSave = async () => {
+  const handleSaveClick = () => {
+    setShowSavePopup(true)
+  }
+
+  const handleSaveProject = async (projectData) => {
     try {
-      if (project.id) {
-        await api.put(`/api/projects/${project.id}`, project)
+      if (projectData.id) {
+        await api.put(`/api/projects/${projectData.id}`, projectData)
+        alert('Project updated successfully!')
       } else {
-        const res = await api.post('/api/projects/', project)
-        navigate(`/designer?project=${res.data.id}`, { replace: true })
-        const saved = res.data
-        projectRef.current = saved
-        setProject(saved)
+        await api.post('/api/projects/', projectData)
+        alert('Project saved successfully! Redirecting to dashboard...')
       }
-      alert('Project Saved!')
+      setShowSavePopup(false)
+      navigate('/dashboard')
     } catch(e) {
-      alert('Failed to save project.')
-      console.error(e)
+      console.error('Save failed:', e)
+      throw e
     }
   }
 
@@ -185,18 +179,13 @@ function Designer() {
         </button>
         <h1>{project?.name || 'Door Designer'}</h1>
         <div className="header-actions">
-          <button onClick={handleSave} className="btn-save">Save Project</button>
+          <button onClick={handleSaveClick} className="btn-save">Save Project</button>
         </div>
       </header>
 
       <div className="designer-content">
         <div className="canvas-container">
           <ErrorBoundary fallback={<div className="error-msg">3D Scene Error. Please Refresh.</div>}>
-            {/*
-              Canvas is declared exactly once. SceneShell never re-mounts.
-              OrbitControls therefore persists — no more camera reset on color change.
-              camera position [3,2,3] and fov 50 are identical to the original.
-            */}
             <Canvas camera={{ position: [3, 2, 3], fov: 50 }}>
               <SceneShell projectRef={projectRef} onUpdateRef={onUpdateRef} />
             </Canvas>
@@ -214,6 +203,14 @@ function Designer() {
           />
         )}
       </div>
+
+      {showSavePopup && (
+        <SaveProjectPopup
+          project={project}
+          onSave={handleSaveProject}
+          onCancel={() => setShowSavePopup(false)}
+        />
+      )}
     </div>
   )
 }
