@@ -10,7 +10,6 @@ import SaveProjectPopup from '../components/SaveProjectPopup'
 import ErrorBoundary from '../components/ErrorBoundary'
 import './Designer.css'
 
-// ─── Loading overlay ──────────────────────────────────────────────────────────
 function Loader() {
   const { progress } = useProgress()
   return (
@@ -22,7 +21,6 @@ function Loader() {
   )
 }
 
-// ─── Stable scene proxy ───────────────────────────────────────────────────────
 function SceneProxy({ projectRef, onUpdateRef }) {
   const [, forceUpdate] = useState(0)
 
@@ -37,8 +35,7 @@ function SceneProxy({ projectRef, onUpdateRef }) {
   return <RoomScene project={project} onUpdate={onUpdateRef.current} />
 }
 
-// ─── Static scene shell (mounts once, never re-renders) ───────────────────────
-function SceneShell({ projectRef, onUpdateRef }) {
+function SceneShell({ projectRef, onUpdateRef, interactionEnabled }) {
   return (
     <Suspense fallback={<Loader />}>
       <ambientLight intensity={0.5} />
@@ -49,6 +46,7 @@ function SceneShell({ projectRef, onUpdateRef }) {
 
       <OrbitControls
         makeDefault
+        enabled={interactionEnabled}
         target={[0, 1.5, 0]}
         enableDamping={true}
         dampingFactor={0.05}
@@ -66,7 +64,6 @@ function SceneShell({ projectRef, onUpdateRef }) {
   )
 }
 
-// ─── Designer page ────────────────────────────────────────────────────────────
 function Designer() {
   const [searchParams] = useSearchParams()
   const projectId = searchParams.get('project')
@@ -184,24 +181,36 @@ function Designer() {
       </header>
 
       <div className="designer-content">
-        <div className="canvas-container">
+        <div 
+          className="canvas-container"
+          style={{ 
+            pointerEvents: showSavePopup ? 'none' : 'all',
+            position: 'relative'
+          }}
+        >
           <ErrorBoundary fallback={<div className="error-msg">3D Scene Error. Please Refresh.</div>}>
             <Canvas camera={{ position: [3, 2, 3], fov: 50 }}>
-              <SceneShell projectRef={projectRef} onUpdateRef={onUpdateRef} />
+              <SceneShell 
+                projectRef={projectRef} 
+                onUpdateRef={onUpdateRef}
+                interactionEnabled={!showSavePopup}
+              />
             </Canvas>
           </ErrorBoundary>
         </div>
 
-        {project && (
-          <DesignPanel
-            project={project}
-            woods={woods}
-            doorDesigns={doorDesigns}
-            frameDesigns={frameDesigns}
-            models3D={models3D}
-            onUpdate={handleProjectUpdate}
-          />
-        )}
+        <div style={{ pointerEvents: showSavePopup ? 'none' : 'all' }}>
+          {project && (
+            <DesignPanel
+              project={project}
+              woods={woods}
+              doorDesigns={doorDesigns}
+              frameDesigns={frameDesigns}
+              models3D={models3D}
+              onUpdate={handleProjectUpdate}
+            />
+          )}
+        </div>
       </div>
 
       {showSavePopup && (

@@ -22,7 +22,7 @@ function SaveProjectPopup({ project, onSave, onCancel }) {
     const { name, value, type } = e.target
     setFormData(prev => ({
       ...prev,
-      [name]: type === 'number' ? parseFloat(value) : value
+      [name]: type === 'number' ? parseFloat(value) || 0 : value
     }))
     // Clear error when user starts typing
     if (errors[name]) {
@@ -71,8 +71,12 @@ function SaveProjectPopup({ project, onSave, onCancel }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    e.stopPropagation()
+    
+    console.log('Form submit clicked')
     
     if (!validate()) {
+      console.log('Validation failed:', errors)
       return
     }
     
@@ -86,6 +90,7 @@ function SaveProjectPopup({ project, onSave, onCancel }) {
         name: formData.name.trim() || `${formData.company_name} - Door Design`
       }
       
+      console.log('Saving project:', projectData)
       await onSave(projectData)
     } catch (error) {
       console.error('Save failed:', error)
@@ -95,12 +100,26 @@ function SaveProjectPopup({ project, onSave, onCancel }) {
     }
   }
 
+  const handleOverlayClick = (e) => {
+    // Only close if clicking the dark overlay, not the popup itself
+    if (e.target.classList.contains('popup-overlay')) {
+      onCancel()
+    }
+  }
+
   return (
-    <div className="popup-overlay">
-      <div className="popup-container">
+    <div className="popup-overlay" onClick={handleOverlayClick}>
+      <div className="popup-container" onClick={(e) => e.stopPropagation()}>
         <div className="popup-header">
           <h2>Save Project</h2>
-          <button className="popup-close" onClick={onCancel} disabled={loading}>×</button>
+          <button 
+            type="button"
+            className="popup-close" 
+            onClick={onCancel} 
+            disabled={loading}
+          >
+            ×
+          </button>
         </div>
         
         <form onSubmit={handleSubmit} className="popup-form">
@@ -108,14 +127,15 @@ function SaveProjectPopup({ project, onSave, onCancel }) {
             <h3>Project Information</h3>
             
             <div className="form-field">
-              <label htmlFor="name">Project Name (optional)</label>
+              <label htmlFor="popup-name">Project Name (optional)</label>
               <input
-                id="name"
+                id="popup-name"
                 type="text"
                 name="name"
                 value={formData.name}
                 onChange={handleChange}
                 placeholder="Leave empty to auto-generate"
+                autoComplete="off"
               />
               <small>If left empty, will be: "{formData.company_name || 'Company'} - Door Design"</small>
             </div>
@@ -125,43 +145,46 @@ function SaveProjectPopup({ project, onSave, onCancel }) {
             <h3>Client Details</h3>
             
             <div className="form-field">
-              <label htmlFor="company_name">Company Name *</label>
+              <label htmlFor="popup-company">Company Name *</label>
               <input
-                id="company_name"
+                id="popup-company"
                 type="text"
                 name="company_name"
                 value={formData.company_name}
                 onChange={handleChange}
                 required
+                autoComplete="organization"
                 className={errors.company_name ? 'error' : ''}
               />
               {errors.company_name && <span className="error-text">{errors.company_name}</span>}
             </div>
 
             <div className="form-field">
-              <label htmlFor="client_full_name">Client Full Name *</label>
+              <label htmlFor="popup-client">Client Full Name *</label>
               <input
-                id="client_full_name"
+                id="popup-client"
                 type="text"
                 name="client_full_name"
                 value={formData.client_full_name}
                 onChange={handleChange}
                 required
+                autoComplete="name"
                 className={errors.client_full_name ? 'error' : ''}
               />
               {errors.client_full_name && <span className="error-text">{errors.client_full_name}</span>}
             </div>
 
             <div className="form-field">
-              <label htmlFor="client_phone">Phone Number *</label>
+              <label htmlFor="popup-phone">Phone Number *</label>
               <input
-                id="client_phone"
+                id="popup-phone"
                 type="tel"
                 name="client_phone"
                 value={formData.client_phone}
                 onChange={handleChange}
                 placeholder="+971 50 123 4567"
                 required
+                autoComplete="tel"
                 className={errors.client_phone ? 'error' : ''}
               />
               {errors.client_phone && <span className="error-text">{errors.client_phone}</span>}
@@ -169,9 +192,9 @@ function SaveProjectPopup({ project, onSave, onCancel }) {
             </div>
 
             <div className="form-field">
-              <label htmlFor="quantity">Quantity (Number of Doors) *</label>
+              <label htmlFor="popup-quantity">Quantity (Number of Doors) *</label>
               <input
-                id="quantity"
+                id="popup-quantity"
                 type="number"
                 name="quantity"
                 value={formData.quantity}
@@ -191,9 +214,9 @@ function SaveProjectPopup({ project, onSave, onCancel }) {
             
             <div className="form-row">
               <div className="form-field">
-                <label htmlFor="door_width">Width (m) *</label>
+                <label htmlFor="popup-width">Width (m) *</label>
                 <input
-                  id="door_width"
+                  id="popup-width"
                   type="number"
                   name="door_width"
                   value={formData.door_width}
@@ -208,9 +231,9 @@ function SaveProjectPopup({ project, onSave, onCancel }) {
               </div>
 
               <div className="form-field">
-                <label htmlFor="door_height">Height (m) *</label>
+                <label htmlFor="popup-height">Height (m) *</label>
                 <input
-                  id="door_height"
+                  id="popup-height"
                   type="number"
                   name="door_height"
                   value={formData.door_height}
@@ -225,9 +248,9 @@ function SaveProjectPopup({ project, onSave, onCancel }) {
               </div>
 
               <div className="form-field">
-                <label htmlFor="door_thickness">Thickness (m) *</label>
+                <label htmlFor="popup-thickness">Thickness (m) *</label>
                 <input
-                  id="door_thickness"
+                  id="popup-thickness"
                   type="number"
                   name="door_thickness"
                   value={formData.door_thickness}
@@ -272,9 +295,9 @@ function SaveProjectPopup({ project, onSave, onCancel }) {
 
             {formData.delivery_method === 'delivery' && (
               <div className="form-field">
-                <label htmlFor="delivery_address">Delivery Address *</label>
+                <label htmlFor="popup-address">Delivery Address *</label>
                 <textarea
-                  id="delivery_address"
+                  id="popup-address"
                   name="delivery_address"
                   value={formData.delivery_address}
                   onChange={handleChange}
@@ -289,10 +312,19 @@ function SaveProjectPopup({ project, onSave, onCancel }) {
           </div>
 
           <div className="popup-actions">
-            <button type="button" onClick={onCancel} disabled={loading} className="btn-secondary">
+            <button 
+              type="button" 
+              onClick={onCancel} 
+              disabled={loading} 
+              className="btn-secondary"
+            >
               Cancel
             </button>
-            <button type="submit" disabled={loading} className="btn-primary">
+            <button 
+              type="submit" 
+              disabled={loading} 
+              className="btn-primary"
+            >
               {loading ? 'Saving...' : 'Save Project'}
             </button>
           </div>
