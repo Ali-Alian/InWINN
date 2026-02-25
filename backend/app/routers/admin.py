@@ -2,13 +2,12 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from app.security import get_current_user
 from sqlalchemy.orm import Session
 from sqlalchemy import func
-from typing import List
+from typing import List, Optional
 from app.database import get_db
 from app.models import User, Project, Wood, DoorDesign, FrameDesign, Model3D
 from app.schemas import UserResponse, ProjectResponse, WoodResponse, DoorDesignResponse, FrameDesignResponse, Model3DResponse
 from app.security import get_current_admin_user
 from pydantic import BaseModel
-from typing import Optional
 from datetime import datetime
 
 router = APIRouter()
@@ -63,12 +62,31 @@ class ProjectWithUser(BaseModel):
     user_id: int
     user_email: str
     user_name: str
+    
+    # Door and Frame Specs
     door_width: float
     door_height: float
+    door_thickness: Optional[float] = None
     door_color_url: Optional[str] = None
     frame_color_url: Optional[str] = None
     door_design_id: Optional[int] = None
     frame_design_id: Optional[int] = None
+    
+    # Client Details
+    company_name: Optional[str] = None
+    client_full_name: Optional[str] = None
+    client_phone: Optional[str] = None
+    
+    # Logistics
+    quantity: Optional[int] = 1
+    delivery_method: Optional[str] = "pickup"
+    delivery_address: Optional[str] = None
+    
+    # Status
+    status: Optional[str] = "pending"
+    rejection_reason: Optional[str] = None
+    approved_at: Optional[datetime] = None
+    
     created_at: datetime
     
     class Config:
@@ -88,12 +106,31 @@ async def get_all_projects(
             user_id=project.user_id,
             user_email=project.user.email,
             user_name=project.user.full_name,
+            
+            # Specs
             door_width=project.door_width,
             door_height=project.door_height,
+            door_thickness=project.door_thickness,
             door_color_url=project.door_color_url,
             frame_color_url=project.frame_color_url,
             door_design_id=project.door_design_id,
             frame_design_id=project.frame_design_id,
+            
+            # Client Details
+            company_name=project.company_name,
+            client_full_name=project.client_full_name,
+            client_phone=project.client_phone,
+            
+            # Logistics
+            quantity=project.quantity,
+            delivery_method=project.delivery_method,
+            delivery_address=project.delivery_address,
+            
+            # Status
+            status=project.status,
+            rejection_reason=project.rejection_reason,
+            approved_at=project.approved_at,
+            
             created_at=project.created_at
         ))
     return result
@@ -152,7 +189,6 @@ async def make_first_admin(
     Makes the current user an admin IF there are no other admins.
     This is a one-time setup endpoint.
     """
-    # Check if any admins exist
     admin_count = db.query(func.count(User.id)).filter(User.is_admin == True).scalar()
     
     if admin_count > 0:
@@ -161,7 +197,6 @@ async def make_first_admin(
             detail="An admin already exists. Contact existing admin for permissions."
         )
     
-    # Make this user admin
     current_user.is_admin = True
     db.commit()
     db.refresh(current_user)
