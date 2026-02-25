@@ -23,7 +23,7 @@ class Wood(Base):
     
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String(100), nullable=False)
-    texture_url = Column(String(500), nullable=False)  # URL to image file
+    texture_url = Column(String(500), nullable=False)
     is_active = Column(Boolean, default=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
@@ -32,7 +32,7 @@ class DoorDesign(Base):
     
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String(100), nullable=False)
-    design_url = Column(String(500))  # URL to design image/file
+    design_url = Column(String(500))
     is_active = Column(Boolean, default=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
@@ -41,7 +41,7 @@ class FrameDesign(Base):
     
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String(100), nullable=False)
-    design_url = Column(String(500))  # URL to design image/file
+    design_url = Column(String(500))
     is_active = Column(Boolean, default=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
@@ -50,7 +50,7 @@ class Model3D(Base):
     
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String(100), nullable=False)
-    model_url = Column(String(500), nullable=False)  # URL to glTF file
+    model_url = Column(String(500), nullable=False)
     is_active = Column(Boolean, default=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
@@ -61,36 +61,35 @@ class Project(Base):
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     name = Column(String(255), nullable=False)
     
+    # Client & Order Details (NEW)
+    company_name = Column(String(255), nullable=True)
+    client_full_name = Column(String(255), nullable=True)
+    client_phone = Column(String(50), nullable=True)
+    quantity = Column(Integer, default=1)
+    delivery_method = Column(String(50), default="pickup")
+    delivery_address = Column(Text, nullable=True)
+    
+    # Status Details for Dashboard (NEW)
+    status = Column(String(50), default="pending")
+    rejection_reason = Column(Text, nullable=True)
+    approved_at = Column(DateTime(timezone=True), nullable=True)
+    
     # Door specifications
     wood_id = Column(Integer, ForeignKey("woods.id"))
-    door_color_url = Column(String(500))  # URL to color texture
+    door_color_url = Column(String(500))
     door_design_id = Column(Integer, ForeignKey("door_designs.id"))
-    door_width = Column(Float, default=1.5)  # in meters - CHANGED from 0.9
-    door_height = Column(Float, default=2.2)  # in meters - CHANGED from 2.1
-    door_thickness = Column(Float, default=0.05)  # in meters - CHANGED from 0.04
+    door_width = Column(Float, default=0.9)
+    door_height = Column(Float, default=2.1)
+    door_thickness = Column(Float, default=0.04)
     
     # Frame specifications
     frame_design_id = Column(Integer, ForeignKey("frame_designs.id"))
-    frame_color_url = Column(String(500))  # URL to frame color texture
-    frame_thickness = Column(Float, default=0.1)  # in meters
+    frame_color_url = Column(String(500))
+    frame_thickness = Column(Float, default=0.1)
     
     # 3D Model
     model_3d_id = Column(Integer, ForeignKey("models_3d.id"))
-    exported_gltf_url = Column(String(500))  # URL to exported glTF file
-    
-    # Client Information - NEW FIELDS
-    company_name = Column(String(255))
-    client_full_name = Column(String(255))
-    client_phone = Column(String(50))
-    quantity = Column(Integer, default=1)
-    delivery_method = Column(String(50))  # 'delivery' or 'pickup'
-    delivery_address = Column(Text)
-    
-    # Approval System - NEW FIELDS
-    status = Column(String(50), default='pending')  # 'pending', 'approved', 'rejected'
-    rejection_reason = Column(Text)
-    rejected_at = Column(DateTime(timezone=True))
-    approved_at = Column(DateTime(timezone=True))
+    exported_gltf_url = Column(String(500))
     
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
