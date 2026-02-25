@@ -1,3 +1,70 @@
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useAuthStore } from '../store/authStore'
+import api from '../api/api'
+import './AdminPanel.css'
+
+function WoodCreateForm({ onSuccess }) {
+  const [name, setName] = useState('')
+  const [textureUrl, setTextureUrl] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    setError('')
+    setLoading(true)
+
+    try {
+      await api.post('/api/woods/', {
+        name,
+        texture_url: textureUrl
+      })
+      setName('')
+      setTextureUrl('')
+      onSuccess()
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Failed to create wood type')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+      {error && <div style={{ color: 'red', padding: '0.5rem', background: '#ffe0e0', borderRadius: '4px' }}>{error}</div>}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+        <label htmlFor="wood-name">Wood Name:</label>
+        <input
+          id="wood-name"
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          required
+          placeholder="e.g., Oak, Mahogany"
+          style={{ padding: '0.5rem', border: '1px solid #ddd', borderRadius: '4px' }}
+        />
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+        <label htmlFor="wood-texture">Texture URL:</label>
+        <input
+          id="wood-texture"
+          type="text"
+          value={textureUrl}
+          onChange={(e) => setTextureUrl(e.target.value)}
+          required
+          placeholder="/Design/textures/oak.jpg"
+          style={{ padding: '0.5rem', border: '1px solid #ddd', borderRadius: '4px' }}
+        />
+        <small style={{ color: '#666' }}>Path relative to Design folder (e.g., /Design/textures/oak.jpg)</small>
+      </div>
+      <button type="submit" disabled={loading} className="btn-primary" style={{ alignSelf: 'flex-start' }}>
+        {loading ? 'Creating...' : 'Add Wood Type'}
+      </button>
+    </form>
+  )
+}
+
 function AdminPanel() {
   const [activeTab, setActiveTab] = useState('projects')
   const [stats, setStats] = useState(null)
@@ -79,7 +146,6 @@ function AdminPanel() {
     navigate('/login')
   }
 
-  // NEW: Function to copy project details to clipboard
   const handleCopyDetails = (project) => {
     const details = `
 Project: ${project.name} (ID: #${project.id})
@@ -160,7 +226,6 @@ Address: ${project.delivery_address || 'N/A'}
 
       <div className="admin-content">
         
-        {/* ENHANCED PROJECTS TAB */}
         {activeTab === 'projects' && (
           <div className="admin-table-container">
             <table className="admin-table" style={{ minWidth: '1100px' }}>
@@ -225,7 +290,6 @@ Address: ${project.delivery_address || 'N/A'}
           </div>
         )}
 
-        {/* STATS TAB */}
         {activeTab === 'stats' && stats && (
           <div className="stats-grid">
             <div className="stat-card">
@@ -247,7 +311,6 @@ Address: ${project.delivery_address || 'N/A'}
           </div>
         )}
 
-        {/* USERS TAB */}
         {activeTab === 'users' && (
           <div className="admin-table-container">
             <table className="admin-table">
@@ -302,7 +365,6 @@ Address: ${project.delivery_address || 'N/A'}
           </div>
         )}
 
-        {/* WOODS TAB */}
         {activeTab === 'woods' && (
           <div className="woods-admin">
             <div style={{ marginBottom: '2rem', background: 'white', padding: '1.5rem', borderRadius: '8px', boxShadow: '0 2px 4px rgba(0,0,0,0.1)' }}>
