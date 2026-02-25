@@ -226,9 +226,10 @@ Address: ${project.delivery_address || 'N/A'}
 
       <div className="admin-content">
         
+        {/* ISOLATED PROJECTS TAB */}
         {activeTab === 'projects' && (
-          <div className="admin-table-container">
-            <table className="admin-table projects-table" style={{ minWidth: '1100px' }}>
+          <div style={{ overflowX: 'auto' }}>
+            <table className="custom-projects-table" style={{ minWidth: '1100px' }}>
               <thead>
                 <tr>
                   <th>ID / Date</th>
@@ -290,6 +291,7 @@ Address: ${project.delivery_address || 'N/A'}
           </div>
         )}
 
+        {/* STATS TAB */}
         {activeTab === 'stats' && stats && (
           <div className="stats-grid">
             <div className="stat-card">
@@ -311,6 +313,7 @@ Address: ${project.delivery_address || 'N/A'}
           </div>
         )}
 
+        {/* REVERTED USERS TAB */}
         {activeTab === 'users' && (
           <div className="admin-table-container">
             <table className="admin-table">
@@ -365,6 +368,7 @@ Address: ${project.delivery_address || 'N/A'}
           </div>
         )}
 
+        {/* WOODS TAB */}
         {activeTab === 'woods' && (
           <div className="woods-admin">
             <div style={{ marginBottom: '2rem', background: 'white', padding: '1.5rem', borderRadius: '8px', boxShadow: '0 2px 4px rgba(0,0,0,0.1)' }}>

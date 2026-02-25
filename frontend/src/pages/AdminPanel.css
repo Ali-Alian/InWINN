@@ -1,27 +1,42 @@
-/* --- Enhanced Table Styling --- */
+/* --- STRICTLY ISOLATED PROJECTS TABLE --- */
 
-.projects-table th, 
-.projects-table td {
+.custom-projects-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: white;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+.custom-projects-table th {
+  padding: 16px 20px;
+  text-align: left;
+  background-color: #f8f9fa;
+  border-bottom: 2px solid #eaeaea;
+  color: #333;
+  font-weight: 600;
+}
+
+.custom-projects-table td {
   padding: 16px 20px;
   vertical-align: middle;
   border-bottom: 1px solid #eee;
 }
 
-.projects-table tr:hover {
+.custom-projects-table tr:hover {
   background-color: #fafafa;
 }
 
-/* Typography spacing */
-.cell-id small, 
-.cell-info small {
+.custom-projects-table .cell-id small, 
+.custom-projects-table .cell-info small {
   color: #888;
   font-size: 0.85rem;
   margin-top: 4px;
   display: block;
 }
 
-/* Icon alignments */
-.icon-row {
+.custom-projects-table .icon-row {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -29,19 +44,17 @@
   color: #333;
 }
 
-.icon-row:last-child {
+.custom-projects-table .icon-row:last-child {
   margin-bottom: 0;
 }
 
-/* Quantity Highlight */
-.qty-highlight {
+.custom-projects-table .qty-highlight {
   margin-top: 6px;
   font-weight: 700;
   color: #111;
 }
 
-/* Logistics and Badges */
-.status-badge {
+.custom-projects-table .status-badge {
   display: inline-flex;
   align-items: center;
   padding: 6px 12px;
@@ -51,17 +64,17 @@
   gap: 6px;
 }
 
-.status-pickup {
+.custom-projects-table .status-pickup {
   background-color: #fff4e5;
   color: #b26a00;
 }
 
-.status-delivery {
+.custom-projects-table .status-delivery {
   background-color: #e6f4ea;
   color: #1e8e3e;
 }
 
-.address-text {
+.custom-projects-table .address-text {
   font-size: 0.85rem;
   margin-top: 8px;
   color: #555;
@@ -69,8 +82,7 @@
   max-width: 220px;
 }
 
-/* Copy Button Styling */
-.btn-copy {
+.custom-projects-table .btn-copy {
   background-color: #f1f5f9;
   color: #475569;
   border: 1px solid #cbd5e1;
@@ -84,13 +96,9 @@
   gap: 6px;
 }
 
-.btn-copy:hover {
+.custom-projects-table .btn-copy:hover {
   background-color: #e2e8f0;
   color: #0f172a;
   border-color: #94a3b8;
   transform: translateY(-1px);
-}
-
-.btn-copy:active {
-  transform: translateY(0);
 }
