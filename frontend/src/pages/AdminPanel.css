@@ -1,13 +1,13 @@
 /* --- Enhanced Table Styling --- */
 
-.admin-table th, 
-.admin-table td {
-  padding: 16px 20px; /* Much more breathing room */
+.projects-table th, 
+.projects-table td {
+  padding: 16px 20px;
   vertical-align: middle;
   border-bottom: 1px solid #eee;
 }
 
-.admin-table tr:hover {
+.projects-table tr:hover {
   background-color: #fafafa;
 }
 

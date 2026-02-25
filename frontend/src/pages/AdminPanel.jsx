@@ -228,7 +228,7 @@ Address: ${project.delivery_address || 'N/A'}
         
         {activeTab === 'projects' && (
           <div className="admin-table-container">
-            <table className="admin-table" style={{ minWidth: '1100px' }}>
+            <table className="admin-table projects-table" style={{ minWidth: '1100px' }}>
               <thead>
                 <tr>
                   <th>ID / Date</th>
