@@ -14,7 +14,7 @@ app = FastAPI()
 origins = [
     "http://localhost:5173",  # Local Frontend
     "http://localhost:3000",  # Alternative Local
-    "*",                      # ALLOW ALL (Simplest for first deployment)
+                        # ALLOW ALL (Simplest for first deployment)
 ]
 
 app.add_middleware(

@@ -12,6 +12,10 @@ from datetime import datetime
 
 router = APIRouter()
 
+class ProjectStatusUpdate(BaseModel):
+    status: str # "approved" or "rejected"
+    comment: Optional[str] = None
+
 # Statistics schema
 class AdminStats(BaseModel):
     total_users: int
@@ -209,3 +213,55 @@ async def make_first_admin(
             "is_admin": current_user.is_admin
         }
     }
+
+@router.patch("/projects/{project_id}/status", response_model=ProjectWithUser)
+async def update_project_status(
+    project_id: int,
+    status_update: ProjectStatusUpdate,
+    current_user: User = Depends(get_current_admin_user),
+    db: Session = Depends(get_db)
+):
+    project = db.query(Project).filter(Project.id == project_id).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    # Update status and comment
+    project.status = status_update.status
+    # We use the 'rejection_reason' field for both approval and rejection comments
+    project.rejection_reason = status_update.comment
+    
+    if status_update.status == 'approved':
+        project.approved_at = datetime.utcnow()
+    else:
+        project.approved_at = None
+
+    db.commit()
+    db.refresh(project)
+
+    # Re-fetch with user data to match response model
+    project_with_user = db.query(Project).join(User).filter(Project.id == project_id).first()
+    
+    return ProjectWithUser(
+        id=project_with_user.id,
+        name=project_with_user.name,
+        user_id=project_with_user.user_id,
+        user_email=project_with_user.user.email,
+        user_name=project_with_user.user.full_name,
+        door_width=project_with_user.door_width,
+        door_height=project_with_user.door_height,
+        door_thickness=project_with_user.door_thickness,
+        door_color_url=project_with_user.door_color_url,
+        frame_color_url=project_with_user.frame_color_url,
+        door_design_id=project_with_user.door_design_id,
+        frame_design_id=project_with_user.frame_design_id,
+        company_name=project_with_user.company_name,
+        client_full_name=project_with_user.client_full_name,
+        client_phone=project_with_user.client_phone,
+        quantity=project_with_user.quantity,
+        delivery_method=project_with_user.delivery_method,
+        delivery_address=project_with_user.delivery_address,
+        status=project_with_user.status,
+        rejection_reason=project_with_user.rejection_reason,
+        approved_at=project_with_user.approved_at,
+        created_at=project_with_user.created_at
+    )

@@ -57,7 +57,7 @@
 │   │   │   └── Wood5.jpg
 │   │   ├── new_set.bin
 │   │   └── new_set.gltf
-│   ├── local.env
+│   ├── Dockerfile
 │   ├── requirements.txt
 │   └── scripts
 │       ├── add_project_fields.py
@@ -99,6 +99,7 @@
 │           └── door2_normal.png
 ├── docker-compose.yml
 ├── frontend
+│   ├── Dockerfile
 │   ├── index.html
 │   ├── node_modules
 │   ├── package.json
@@ -138,4 +139,4 @@
 ├── README.md
 └── SETUP.md
 
-28 directories, 111 files
+28 directories, 112 files
