@@ -1,70 +1,3 @@
-import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { useAuthStore } from '../store/authStore'
-import api from '../api/api'
-import './AdminPanel.css'
-
-function WoodCreateForm({ onSuccess }) {
-  const [name, setName] = useState('')
-  const [textureUrl, setTextureUrl] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
-
-  const handleSubmit = async (e) => {
-    e.preventDefault()
-    setError('')
-    setLoading(true)
-
-    try {
-      await api.post('/api/woods/', {
-        name,
-        texture_url: textureUrl
-      })
-      setName('')
-      setTextureUrl('')
-      onSuccess()
-    } catch (err) {
-      setError(err.response?.data?.detail || 'Failed to create wood type')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  return (
-    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-      {error && <div style={{ color: 'red', padding: '0.5rem', background: '#ffe0e0', borderRadius: '4px' }}>{error}</div>}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-        <label htmlFor="wood-name">Wood Name:</label>
-        <input
-          id="wood-name"
-          type="text"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          required
-          placeholder="e.g., Oak, Mahogany"
-          style={{ padding: '0.5rem', border: '1px solid #ddd', borderRadius: '4px' }}
-        />
-      </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-        <label htmlFor="wood-texture">Texture URL:</label>
-        <input
-          id="wood-texture"
-          type="text"
-          value={textureUrl}
-          onChange={(e) => setTextureUrl(e.target.value)}
-          required
-          placeholder="/Design/textures/oak.jpg"
-          style={{ padding: '0.5rem', border: '1px solid #ddd', borderRadius: '4px' }}
-        />
-        <small style={{ color: '#666' }}>Path relative to Design folder (e.g., /Design/textures/oak.jpg)</small>
-      </div>
-      <button type="submit" disabled={loading} className="btn-primary" style={{ alignSelf: 'flex-start' }}>
-        {loading ? 'Creating...' : 'Add Wood Type'}
-      </button>
-    </form>
-  )
-}
-
 function AdminPanel() {
   const [activeTab, setActiveTab] = useState('projects')
   const [stats, setStats] = useState(null)
@@ -106,7 +39,6 @@ function AdminPanel() {
     }
   }
 
-  // Helper function to turn a URL/Hex code into the readable wood name
   const getWoodName = (url) => {
     if (!url) return 'None'
     const wood = woods.find(w => w.texture_url === url)
@@ -145,6 +77,36 @@ function AdminPanel() {
   const handleLogout = () => {
     logout()
     navigate('/login')
+  }
+
+  // NEW: Function to copy project details to clipboard
+  const handleCopyDetails = (project) => {
+    const details = `
+Project: ${project.name} (ID: #${project.id})
+Date: ${new Date(project.created_at).toLocaleDateString()}
+Account: ${project.user_name} (${project.user_email})
+
+[ Client Details ]
+Company: ${project.company_name || 'N/A'}
+Name: ${project.client_full_name || 'N/A'}
+Phone: ${project.client_phone || 'N/A'}
+
+[ Order Specs ]
+Quantity: ${project.quantity || 1}
+Size: ${project.door_width}m W x ${project.door_height}m H x ${project.door_thickness || 'N/A'}m T
+
+[ Materials ]
+Door: ${getWoodName(project.door_color_url)}
+Frame: ${getWoodName(project.frame_color_url)}
+
+[ Logistics ]
+Method: ${project.delivery_method === 'delivery' ? 'Delivery' : 'Pickup'}
+Address: ${project.delivery_address || 'N/A'}
+`.trim()
+
+    navigator.clipboard.writeText(details)
+      .then(() => alert('Project details copied to clipboard!'))
+      .catch(() => alert('Failed to copy details.'))
   }
 
   if (loading) {
@@ -201,7 +163,7 @@ function AdminPanel() {
         {/* ENHANCED PROJECTS TAB */}
         {activeTab === 'projects' && (
           <div className="admin-table-container">
-            <table className="admin-table" style={{ minWidth: '1000px' }}>
+            <table className="admin-table" style={{ minWidth: '1100px' }}>
               <thead>
                 <tr>
                   <th>ID / Date</th>
@@ -210,43 +172,51 @@ function AdminPanel() {
                   <th>Order Specs</th>
                   <th>Materials</th>
                   <th>Logistics</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {projects.map((project) => (
                   <tr key={project.id}>
-                    <td>
+                    <td className="cell-id">
                       <strong>#{project.id}</strong><br/>
-                      <small style={{ color: '#666' }}>
-                        {new Date(project.created_at).toLocaleDateString()}
-                      </small>
+                      <small>{new Date(project.created_at).toLocaleDateString()}</small>
                     </td>
-                    <td>
+                    <td className="cell-info">
                       <strong>{project.name}</strong><br/>
-                      <small style={{ color: '#666' }}>User: {project.user_email}</small>
+                      <small>User: {project.user_email}</small>
                     </td>
-                    <td>
-                      {project.company_name && <div>🏢 {project.company_name}</div>}
-                      {project.client_full_name && <div>👤 {project.client_full_name}</div>}
-                      {project.client_phone && <div>📞 {project.client_phone}</div>}
+                    <td className="cell-client">
+                      {project.company_name && <div className="icon-row">🏢 <span>{project.company_name}</span></div>}
+                      {project.client_full_name && <div className="icon-row">👤 <span>{project.client_full_name}</span></div>}
+                      {project.client_phone && <div className="icon-row">📞 <span>{project.client_phone}</span></div>}
                     </td>
-                    <td>
-                      <div>Size: {project.door_width}m W × {project.door_height}m H × {project.door_thickness}m T</div>
-                      {project.quantity && <div style={{ marginTop: '4px', fontWeight: 'bold' }}>Qty: {project.quantity}</div>}
+                    <td className="cell-specs">
+                      <div>Size: {project.door_width}m W × {project.door_height}m H × {project.door_thickness || 0}m T</div>
+                      {project.quantity && <div className="qty-highlight">Qty: {project.quantity}</div>}
                     </td>
-                    <td>
-                      <div>🚪 Door: {getWoodName(project.door_color_url)}</div>
-                      <div>🔲 Frame: {getWoodName(project.frame_color_url)}</div>
+                    <td className="cell-materials">
+                      <div className="icon-row">🚪 <span>Door: {getWoodName(project.door_color_url)}</span></div>
+                      <div className="icon-row">🔲 <span>Frame: {getWoodName(project.frame_color_url)}</span></div>
                     </td>
-                    <td>
-                      <span className={`status-badge ${project.delivery_method === 'delivery' ? 'status-approved' : 'status-pending'}`}>
+                    <td className="cell-logistics">
+                      <span className={`status-badge ${project.delivery_method === 'delivery' ? 'status-delivery' : 'status-pickup'}`}>
                         {project.delivery_method === 'delivery' ? '🚚 Delivery' : '🏪 Pickup'}
                       </span>
                       {project.delivery_method === 'delivery' && project.delivery_address && (
-                        <div style={{ fontSize: '12px', marginTop: '6px', color: '#555', maxWidth: '200px' }}>
+                        <div className="address-text">
                           {project.delivery_address}
                         </div>
                       )}
+                    </td>
+                    <td className="cell-actions">
+                      <button 
+                        onClick={() => handleCopyDetails(project)} 
+                        className="btn-copy"
+                        title="Copy all details to clipboard"
+                      >
+                        📋 Copy
+                      </button>
                     </td>
                   </tr>
                 ))}
