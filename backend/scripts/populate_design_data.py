@@ -27,6 +27,7 @@ woods = [
     {"id": 11, "name": "Light Gray", "texture_url": "#BDBDBD", "is_active": True},
     {"id": 12, "name": "Black", "texture_url": "#212121", "is_active": True},
     {"id": 13, "name": "White", "texture_url": "#FAFAFA", "is_active": True},
+     {"id": 20, "name": "Realistic Oak Floor", "texture_url": "/design/colors/Wood049.jpg", "is_active": True},
 ]
 
 for wood_data in woods:

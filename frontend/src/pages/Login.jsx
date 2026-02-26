@@ -29,7 +29,7 @@ function Login() {
   return (
     <div className="login-container">
       <div className="login-card">
-        <h1>Door Designer</h1>
+        <h1>INWINN 3D Door Designer</h1>
         <h2>Login</h2>
         {error && <div className="error-message">{error}</div>}
         <form onSubmit={handleSubmit}>
@@ -53,6 +53,12 @@ function Login() {
               required
             />
           </div>
+          {/* This is the new link we were missing! */}
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '1.5rem' }}>
+          <Link to="/forgot-password" style={{ fontSize: '0.85rem', color: '#4f46e5', textDecoration: 'none', fontWeight: '500' }}>
+            Forgot Password?
+          </Link>
+        </div>
           <button type="submit" disabled={loading}>
             {loading ? 'Logging in...' : 'Login'}
           </button>

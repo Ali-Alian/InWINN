@@ -20,7 +20,8 @@
 │   │   │   ├── main.cpython-311.pyc
 │   │   │   ├── models.cpython-311.pyc
 │   │   │   ├── schemas.cpython-311.pyc
-│   │   │   └── security.cpython-311.pyc
+│   │   │   ├── security.cpython-311.pyc
+│   │   │   └── utils.cpython-311.pyc
 │   │   ├── check_file.py
 │   │   ├── config.py
 │   │   ├── database.py
@@ -46,7 +47,8 @@
 │   │   │   ├── projects.py
 │   │   │   └── woods.py
 │   │   ├── schemas.py
-│   │   └── security.py
+│   │   ├── security.py
+│   │   └── utils.py
 │   ├── assets
 │   ├── design
 │   │   ├── colors
@@ -103,6 +105,11 @@
 │   ├── index.html
 │   ├── node_modules
 │   ├── package.json
+│   ├── public
+│   │   ├── Wood049_2K-JPG_Color.jpg
+│   │   ├── Wood049_2K-JPG_NormalGL.jpg
+│   │   ├── Wood049_2K-JPG_Roughness.jpg
+│   │   └── Wood049.png
 │   ├── src
 │   │   ├── api
 │   │   │   └── api.js
@@ -126,10 +133,14 @@
 │   │   │   ├── Dashboard.jsx
 │   │   │   ├── Designer.css
 │   │   │   ├── Designer.jsx
+│   │   │   ├── ForgotPassword.jsx
 │   │   │   ├── Login.css
 │   │   │   ├── Login.jsx
 │   │   │   ├── Register.css
-│   │   │   └── Register.jsx
+│   │   │   ├── Register.jsx
+│   │   │   ├── ResetPassword.jsx
+│   │   │   ├── Settings.jsx
+│   │   │   └── VerifyEmail.jsx
 │   │   └── store
 │   │       └── authStore.js
 │   └── vite.config.js
@@ -139,4 +150,4 @@
 ├── README.md
 └── SETUP.md
 
-28 directories, 112 files
+29 directories, 122 files

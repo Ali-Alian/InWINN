@@ -11,6 +11,17 @@ class User(Base):
     email = Column(String(255), unique=True, index=True, nullable=False)
     hashed_password = Column(String(255), nullable=False)
     phone_number = Column(String(20))
+    
+    company_name = Column(String(255), nullable=True)
+    default_delivery_address = Column(Text, nullable=True)
+    
+    reset_token = Column(String(255), nullable=True, index=True)
+    reset_token_expires = Column(DateTime(timezone=True), nullable=True)
+    
+    # EMAIL VERIFICATION FIELDS
+    email_verified = Column(Boolean, default=False)
+    verification_token = Column(String(255), nullable=True, index=True)
+    
     is_active = Column(Boolean, default=True)
     is_admin = Column(Boolean, default=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
@@ -61,7 +72,6 @@ class Project(Base):
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     name = Column(String(255), nullable=False)
     
-    # Client & Order Details (NEW)
     company_name = Column(String(255), nullable=True)
     client_full_name = Column(String(255), nullable=True)
     client_phone = Column(String(50), nullable=True)
@@ -69,12 +79,10 @@ class Project(Base):
     delivery_method = Column(String(50), default="pickup")
     delivery_address = Column(Text, nullable=True)
     
-    # Status Details for Dashboard (NEW)
     status = Column(String(50), default="pending")
     rejection_reason = Column(Text, nullable=True)
     approved_at = Column(DateTime(timezone=True), nullable=True)
     
-    # Door specifications
     wood_id = Column(Integer, ForeignKey("woods.id"))
     door_color_url = Column(String(500))
     door_design_id = Column(Integer, ForeignKey("door_designs.id"))
@@ -82,12 +90,10 @@ class Project(Base):
     door_height = Column(Float, default=2.1)
     door_thickness = Column(Float, default=0.04)
     
-    # Frame specifications
     frame_design_id = Column(Integer, ForeignKey("frame_designs.id"))
     frame_color_url = Column(String(500))
     frame_thickness = Column(Float, default=0.1)
     
-    # 3D Model
     model_3d_id = Column(Integer, ForeignKey("models_3d.id"))
     exported_gltf_url = Column(String(500))
     

@@ -1,18 +1,36 @@
 from pydantic import BaseModel, EmailStr
-from typing import Optional
+from typing import Optional, List
 from datetime import datetime
 
-# User schemas
 class UserBase(BaseModel):
     email: EmailStr
     full_name: str
     phone_number: Optional[str] = None
+    company_name: Optional[str] = None
+    default_delivery_address: Optional[str] = None
 
 class UserCreate(UserBase):
     password: str
     confirm_password: str
     accept_terms: bool
     accept_privacy: bool
+
+class ProfileUpdate(BaseModel):
+    full_name: str
+    phone_number: Optional[str] = None
+    company_name: Optional[str] = None
+    default_delivery_address: Optional[str] = None
+
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+class ResetPasswordRequest(BaseModel):
+    token: str
+    new_password: str
+    confirm_password: str
+
+class VerifyEmailRequest(BaseModel):
+    token: str
 
 class UserResponse(UserBase):
     id: int
@@ -23,7 +41,6 @@ class UserResponse(UserBase):
     class Config:
         from_attributes = True
 
-# Auth schemas
 class Token(BaseModel):
     access_token: str
     token_type: str
@@ -31,7 +48,6 @@ class Token(BaseModel):
 class TokenData(BaseModel):
     email: Optional[str] = None
 
-# Wood schemas
 class WoodBase(BaseModel):
     name: str
     texture_url: str
@@ -47,7 +63,6 @@ class WoodResponse(WoodBase):
     class Config:
         from_attributes = True
 
-# Design schemas
 class DoorDesignBase(BaseModel):
     name: str
     design_url: Optional[str] = None
@@ -78,7 +93,6 @@ class FrameDesignResponse(FrameDesignBase):
     class Config:
         from_attributes = True
 
-# 3D Model schemas
 class Model3DBase(BaseModel):
     name: str
     model_url: str
@@ -94,20 +108,18 @@ class Model3DResponse(Model3DBase):
     class Config:
         from_attributes = True
 
-# Project schemas - UPDATED
 class ProjectBase(BaseModel):
     name: str
     wood_id: Optional[int] = None
     door_color_url: Optional[str] = None
     door_design_id: Optional[int] = None
-    door_width: float = 1.5  # CHANGED from 0.9
-    door_height: float = 2.2  # CHANGED from 2.1
-    door_thickness: float = 0.05  # CHANGED from 0.04
+    door_width: float = 1.5
+    door_height: float = 2.2
+    door_thickness: float = 0.05
     frame_design_id: Optional[int] = None
     frame_color_url: Optional[str] = None
     frame_thickness: float = 0.1
     model_3d_id: Optional[int] = None
-    # NEW CLIENT FIELDS
     company_name: Optional[str] = None
     client_full_name: Optional[str] = None
     client_phone: Optional[str] = None
@@ -128,13 +140,22 @@ class ProjectResponse(ProjectBase):
     id: int
     user_id: int
     exported_gltf_url: Optional[str] = None
-    # NEW STATUS FIELDS
     status: str
     rejection_reason: Optional[str] = None
     approved_at: Optional[datetime] = None
-    rejected_at: Optional[datetime] = None
     created_at: datetime
     updated_at: Optional[datetime] = None
     
     class Config:
         from_attributes = True
+
+class ProjectWithUser(ProjectResponse):
+    user_email: str
+    user_name: str
+    
+    class Config:
+        from_attributes = True
+
+class PaginatedProjects(BaseModel):
+    total: int
+    items: List[ProjectWithUser]

@@ -1,5 +1,5 @@
 import { useMemo, useRef } from 'react'
-import { Text3D, Center, Html, SpotLight } from '@react-three/drei'
+import { Text3D, Center, Html, SpotLight, useTexture } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import ShowroomDoor from './ShowroomDoor'
@@ -10,45 +10,7 @@ const ARC_VISIBLE   = 5
 const ARC_RADIUS    = 5.5
 const ARC_SPREAD    = Math.PI * 0.5
 
-// ─── Textures (identical to original) ─────────────────────────────────────────
-
-function createWoodFloorTexture() {
-  const canvas = document.createElement('canvas')
-  canvas.width = 1024; canvas.height = 1024
-  const ctx = canvas.getContext('2d')
-  const gradient = ctx.createLinearGradient(0, 0, 1024, 0)
-  gradient.addColorStop(0,    '#7A6245')
-  gradient.addColorStop(0.35, '#8B7355')
-  gradient.addColorStop(0.65, '#9B8268')
-  gradient.addColorStop(1,    '#7A6245')
-  ctx.fillStyle = gradient
-  ctx.fillRect(0, 0, 1024, 1024)
-  for (let i = 0; i < 180; i++) {
-    ctx.strokeStyle = `rgba(80,52,22,${Math.random() * 0.25})`
-    ctx.lineWidth   = Math.random() * 1.5 + 0.3
-    ctx.beginPath()
-    const x = Math.random() * 1024
-    ctx.moveTo(x, 0)
-    ctx.lineTo(x + (Math.random() - 0.5) * 60, 1024)
-    ctx.stroke()
-  }
-  ctx.strokeStyle = 'rgba(55,38,18,0.45)'
-  ctx.lineWidth = 2
-  for (let y = 0; y < 1024; y += 128) {
-    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(1024, y); ctx.stroke()
-  }
-  for (let row = 0; row < 8; row++) {
-    const offset = (row % 2) * 256
-    for (let x = offset; x < 1024; x += 512) {
-      ctx.beginPath(); ctx.moveTo(x, row * 128); ctx.lineTo(x, (row + 1) * 128); ctx.stroke()
-    }
-  }
-  const texture = new THREE.CanvasTexture(canvas)
-  texture.wrapS = THREE.RepeatWrapping
-  texture.wrapT = THREE.RepeatWrapping
-  texture.repeat.set(4, 4)
-  return texture
-}
+// ─── Textures ─────────────────────────────────────────
 
 function createWallTexture(color) {
   const canvas = document.createElement('canvas')
@@ -67,14 +29,34 @@ function createWallTexture(color) {
   return texture
 }
 
-// ─── Room parts (identical to original) ───────────────────────────────────────
+// ─── Room parts ───────────────────────────────────────
 
 function Floor() {
-  const tex = useMemo(() => createWoodFloorTexture(), [])
+  // Loading the real image files from your public folder
+  const [colorMap, normalMap, roughnessMap] = useTexture([
+    '/Wood049_2K-JPG_Color.jpg',
+    '/Wood049_2K-JPG_NormalGL.jpg',
+    '/Wood049_2K-JPG_Roughness.jpg'
+  ])
+
+  // Make the texture repeat across the floor
+  colorMap.wrapS = colorMap.wrapT = THREE.RepeatWrapping
+  normalMap.wrapS = normalMap.wrapT = THREE.RepeatWrapping
+  roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping
+  
+  // Controls the size of the wood planks
+  colorMap.repeat.set(6, 6)
+  normalMap.repeat.set(6, 6)
+  roughnessMap.repeat.set(6, 6)
+
   return (
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
       <planeGeometry args={[18, 18]} />
-      <meshStandardMaterial map={tex} roughness={0.82} metalness={0.08} />
+      <meshStandardMaterial 
+        map={colorMap} 
+        normalMap={normalMap} 
+        roughnessMap={roughnessMap} 
+      />
     </mesh>
   )
 }
@@ -114,11 +96,9 @@ function Trim() {
   const cream = <meshStandardMaterial color="#F2F0EB" roughness={0.4} />
   return (
     <group>
-      {/* Baseboards */}
       <mesh position={[0, 0.08, -8.96]}><boxGeometry args={[18, 0.16, 0.07]} />{white}</mesh>
       <mesh position={[-8.96, 0.08, 0]} rotation={[0, Math.PI / 2, 0]}><boxGeometry args={[18, 0.16, 0.07]} />{white}</mesh>
       <mesh position={[8.96, 0.08, 0]} rotation={[0, -Math.PI / 2, 0]}><boxGeometry args={[18, 0.16, 0.07]} />{white}</mesh>
-      {/* Crown molding */}
       <mesh position={[0, 4.93, -8.97]}><boxGeometry args={[18, 0.12, 0.12]} />{cream}</mesh>
       <mesh position={[-8.97, 4.93, 0]} rotation={[0, Math.PI / 2, 0]}><boxGeometry args={[18, 0.12, 0.12]} />{cream}</mesh>
       <mesh position={[8.97, 4.93, 0]} rotation={[0, -Math.PI / 2, 0]}><boxGeometry args={[18, 0.12, 0.12]} />{cream}</mesh>
@@ -128,22 +108,22 @@ function Trim() {
 
 function Window({ position }) {
   return (
-    <group position={position}>
+    <group position={position} rotation={[0, -Math.PI / 2, 0]}>
       <mesh castShadow>
-        <boxGeometry args={[2.2, 2.8, 0.12]} />
-        <meshStandardMaterial color="#FFFFFF" roughness={0.4} metalness={0.15} />
+        <boxGeometry args={[2.2, 3.8, .12]} />
+        <meshStandardMaterial color="#dedede" roughness={0.4} metalness={0.15} />
       </mesh>
-      <mesh position={[0, 0, 0.07]}><boxGeometry args={[0.05, 2.8, 0.04]} /><meshStandardMaterial color="#E8E8E8" /></mesh>
-      <mesh position={[0, 0, 0.07]}><boxGeometry args={[2.2, 0.05, 0.04]} /><meshStandardMaterial color="#E8E8E8" /></mesh>
+      <mesh position={[0, 0, 0.07]}><boxGeometry args={[0.05, 2.8, 0.04]} /><meshStandardMaterial color="#000000" /></mesh>
+      <mesh position={[0, 0, 0.07]}><boxGeometry args={[2.2, 0.05, 0.04]} /><meshStandardMaterial color="#000000" /></mesh>
       {[[-0.55, 0.65], [0.55, 0.65], [-0.55, -0.65], [0.55, -0.65]].map(([x, y], i) => (
         <mesh key={i} position={[x, y, 0.07]}>
           <planeGeometry args={[1.0, 1.2]} />
-          <meshPhysicalMaterial color="#C9E8F5" transparent opacity={0.22} roughness={0.05} transmission={0.9} />
+          <meshPhysicalMaterial color="#000000" transparent opacity={0.22} roughness={0.05} transmission={0.9} />
         </mesh>
       ))}
       <mesh position={[0, -1.48, 0.12]} castShadow>
         <boxGeometry args={[2.4, 0.1, 0.22]} />
-        <meshStandardMaterial color="#FFFFFF" roughness={0.5} />
+        <meshStandardMaterial color="#000000" roughness={0.5} />
       </mesh>
     </group>
   )
@@ -241,55 +221,43 @@ function WallShelf({ position, rotation }) {
   )
 }
 
-// ─── Modern decor — replaces the 4 corner plants ──────────────────────────────
-// Slim floor lamp: a thin brushed-steel pole + a clean conical shade.
-// Much more modern-office than a potted shrub.
+// ─── Modern decor ──────────────────────────────
 function FloorLamp({ position }) {
   return (
     <group position={position}>
-      {/* Base disc */}
       <mesh position={[0, 0.04, 0]} receiveShadow>
         <cylinderGeometry args={[0.18, 0.22, 0.08, 32]} />
         <meshStandardMaterial color="#1A1A1A" roughness={0.3} metalness={0.85} />
       </mesh>
-      {/* Pole */}
       <mesh position={[0, 0.88, 0]} castShadow>
         <cylinderGeometry args={[0.025, 0.025, 1.6, 16]} />
         <meshStandardMaterial color="#C0C0C0" roughness={0.15} metalness={0.95} />
       </mesh>
-      {/* Shade — inverted cone */}
       <mesh position={[0, 1.78, 0]} castShadow>
         <cylinderGeometry args={[0.28, 0.08, 0.32, 24]} />
         <meshStandardMaterial color="#F0EDE6" roughness={0.6} metalness={0.0} />
       </mesh>
-      {/* Glow bulb */}
       <mesh position={[0, 1.72, 0]}>
         <sphereGeometry args={[0.06, 12, 12]} />
         <meshPhysicalMaterial color="#FFF5CC" emissive="#FFD97A" emissiveIntensity={1.2}
           transparent opacity={0.9} roughness={0.0} />
       </mesh>
-      {/* Warm point light from the lamp */}
       <pointLight position={[0, 1.72, 0]} intensity={0.4} distance={5} decay={2} color="#FFE4A0" />
     </group>
   )
 }
 
-// Minimal geometric sculpture: a polished dark sphere on a white pedestal.
-// Adds a gallery-like feel without clutter.
 function GeoSculpture({ position }) {
   return (
     <group position={position}>
-      {/* Slim square pedestal */}
       <mesh position={[0, 0.5, 0]} castShadow receiveShadow>
         <boxGeometry args={[0.28, 1.0, 0.28]} />
         <meshStandardMaterial color="#666666" roughness={0.3} metalness={0.05} />
       </mesh>
-      {/* Top cap */}
       <mesh position={[0, 1.01, 0]}>
         <boxGeometry args={[0.32, 0.02, 0.32]} />
         <meshStandardMaterial color="#5c400f" roughness={0.2} metalness={0.1} />
       </mesh>
-      {/* Dark polished sphere */}
       <mesh position={[0, 1.25, 0]} castShadow>
         <sphereGeometry args={[0.18, 32, 32]} />
         <meshStandardMaterial color="#242020" roughness={0.05} metalness={0.9} />
@@ -298,7 +266,7 @@ function GeoSculpture({ position }) {
   )
 }
 
-// ─── Branding (identical to original) ─────────────────────────────────────────
+// ─── Branding ─────────────────────────────────────────
 
 function WallBranding({ position, rotation }) {
   const gradientTexture = useMemo(() => {
@@ -340,22 +308,17 @@ function WallBranding({ position, rotation }) {
 }
 
 // ─── Stage ────────────────────────────────────────────────────────────────────
-// Positioned at z = -3.5 — roughly 1/3 of the way from the back wall (back wall
-// is at z = -7).  Not in the middle of the room (z=0), not flush to the back.
-// Width 13 m, depth 2 m, height 0.28 m.  Slight curved front edge.
-const STAGE_Z     = -3.5   // position along z  (-7 = back wall, 0 = center, +7 = front)
-const STAGE_W     = 10     // width  x
-const STAGE_H     = 0.30   // how high it rises from the floor
-const STAGE_D     = 1.0    // depth  z
+const STAGE_Z     = -3.5   
+const STAGE_W     = 10     
+const STAGE_H     = 0.30   
+const STAGE_D     = 1.0    
 
 function createMarbleTexture() {
   const canvas = document.createElement('canvas')
   canvas.width = 512; canvas.height = 256
   const ctx    = canvas.getContext('2d')
-  // Base — light warm grey
   ctx.fillStyle = '#7f7c7a'
   ctx.fillRect(0, 0, 512, 256)
-  // Veins
   for (let i = 0; i < 22; i++) {
     const alpha = 0.08 + Math.random() * 0.18
     ctx.strokeStyle = `rgba(160,152,140,${alpha})`
@@ -379,45 +342,20 @@ function Stage() {
   const marbleTex = useMemo(() => createMarbleTexture(), [])
   return (
     <group position={[0, 0, STAGE_Z]}>
-      {/* Main slab — bottom at y=0, top at y=STAGE_H */}
       <mesh position={[0, STAGE_H / 2, 0]} receiveShadow castShadow>
-        {/* <boxGeometry args={[STAGE_W, STAGE_H, STAGE_D]} /> */}
         <cylinderGeometry args={[5, 5, STAGE_H, 70]} />
         <meshStandardMaterial map={marbleTex} roughness={0.22} metalness={0.06} />
       </mesh>
-{/*       
-      //Curved front edge strip — darker polished band 
-      <mesh position={[0, STAGE_H + 0.02, STAGE_D / 2 - 0.01]}>
-        <boxGeometry args={[STAGE_W, 0.04, 0.06]} />
+      <mesh position={[0, STAGE_H + 0.02, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[5, 0.03, 15, 100]} />
         <meshStandardMaterial color="#e57a0e" roughness={0.12} metalness={0.5} />
       </mesh>
-
-      //Left & right side edge strips 
-      <mesh position={[-STAGE_W / 2 + 0.01, STAGE_H + 0.02, 0]}>
-        <boxGeometry args={[0.06, 0.04, STAGE_D]} />
-        <meshStandardMaterial color="#e57a0e" roughness={0.12} metalness={0.5} />
-      </mesh>
-      <mesh position={[STAGE_W / 2 - 0.01, STAGE_H + 0.02, 0]}>
-        <boxGeometry args={[0.06, 0.04, STAGE_D]} />
-        <meshStandardMaterial color="#e57a0e" roughness={0.12} metalness={0.5} />
-      </mesh> 
-      */}
-      {/* Circular edge strip — runs all the way around */}
-    <mesh position={[0, STAGE_H + 0.02, 0]} rotation={[Math.PI / 2, 0, 0]}>
-      <torusGeometry args={[5, 0.03, 15, 100]} />
-      <meshStandardMaterial color="#e57a0e" roughness={0.12} metalness={0.5} />
-    </mesh>
-
-      {/* Soft LED strip light along the front base */}
       <pointLight position={[0, 0.06, STAGE_D / 2 + 0.1]} intensity={0.35} distance={8} decay={2} color="#E8D8B0" />
     </group>
   )
 }
 
-// ─── Arc Gallery — placed on the stage, slightly curved ───────────────────────
-// Stage top surface is at y = STAGE_H = 0.28.
-// ArcGallery group is offset to sit on that surface.
-// ARC_RADIUS and ARC_SPREAD give the natural curve; doors fan in a gentle arc.
+// ─── Arc Gallery ───────────────────────
 
 function AnimatedDoorSlot({ targetPos, targetRotY, targetScale, children }) {
   const groupRef = useRef()
@@ -450,12 +388,10 @@ function ArcGallery({ selectedDesignId, onSelect, project }) {
     })
   }, [selectedDesignId])
 
-  // Place the gallery on top of the stage — y = STAGE_H is exactly the stage top surface
   return (
     <group position={[0, STAGE_H, STAGE_Z + 0.3]}>
       {slots.map(({ id, offset }) => {
         const isCenter = offset === 0
-        // Gallery of door andgle the left and right
         const angle = (offset / (ARC_VISIBLE - 1)) * ARC_SPREAD - ARC_SPREAD / 20
         const x        = Math.sin(angle) * ARC_RADIUS
         const z        = -Math.cos(angle) * ARC_RADIUS + ARC_RADIUS - 1
@@ -464,12 +400,11 @@ function ArcGallery({ selectedDesignId, onSelect, project }) {
 
         return (
           <AnimatedDoorSlot
-            key={`slot-${offset}`}
+            key={`door-${id}`} 
             targetPos={[x, 0, z]}
             targetRotY={rotY}
             targetScale={scale}
           >
-            {/* Invisible clickable plane for side doors */}
             {!isCenter && (
               <mesh
                 position={[0, 1.05, 0.08]}
@@ -482,7 +417,6 @@ function ArcGallery({ selectedDesignId, onSelect, project }) {
               </mesh>
             )}
 
-            {/* Spotlight only for center door */}
             {isCenter && (
               <SpotLight
                 position={[0, 4.5, 1.5]}
@@ -494,7 +428,6 @@ function ArcGallery({ selectedDesignId, onSelect, project }) {
               />
             )}
 
-            {/* Design label badge */}
             <Html position={[0, -0.35, 0.1]} center style={{ pointerEvents: 'none' }}>
               <div style={{
                 background: isCenter
@@ -538,7 +471,6 @@ function RoomScene({ project, onUpdate }) {
 
   return (
     <>
-      {/* ── Lighting (identical to original) ─────────────────────── */}
       <ambientLight intensity={0.1} color="#FFF5E8" />
       <directionalLight position={[4, 8, 4]} intensity={0.5} color="#FFF8DC" castShadow
         shadow-mapSize-width={1024} shadow-mapSize-height={1024} />
@@ -546,58 +478,42 @@ function RoomScene({ project, onUpdate }) {
       <pointLight position={[-4, 3, 3]} intensity={0.2} color="#FFE4B5" />
       <pointLight position={[ 4, 3, 3]} intensity={0.2} color="#FFE4B5" />
 
-      {/* ── Room shell (identical to original) ───────────────────── */}
       <Floor />
       <Ceiling />
       <Walls />
       <Trim />
-
-      {/* ── Ceiling fixtures (identical to original) ─────────────── */}
       <CeilingLightFixture position={[0,   4.85,  0]} />
       <CeilingLightFixture position={[3.5, 4.85, -3]} />
-
-      {/* ── Windows (identical to original) ──────────────────────── */}
       <Window position={[8.94, 2.8, 3]} />
       <Window position={[8.94, 2.8,  -3]} />
-
-      {/* ── Furniture (identical to original) ────────────────────── */}
       <Desk  position={[4.5, 0, 1.5]} />
       <Chair position={[4.5, 0, 2.8]} rotation={[0, Math.PI, 0]} />
-
-      {/* ── Wall shelves (identical to original) ─────────────────── */}
       <WallShelf position={[-6.94, 2.6,  1.5]} rotation={[0, Math.PI / 2, 0]} />
       <WallShelf position={[-6.94, 2.6, -2.0]} rotation={[0, Math.PI / 2, 0]} />
-
-      {/* ── Modern decor — replaces the 4 corner plants ──────────── */}
-      {/* Floor lamps in two front corners */}
       <FloorLamp position={[-5.8, 0,  5.5]} />
       <FloorLamp position={[ 5.8, 0,  5.5]} />
-      {/* Geo sculptures flanking the stage */}
       <GeoSculpture position={[-5.8, 0, -2.8]} />
       <GeoSculpture position={[ 5.8, 0, -2.8]} />
-
-      {/* ── Branding (identical to original) ─────────────────────── */}
       <WallBranding position={[0, 3.6, -8.8]} rotation={[0, 0, 0]} />
-
-      {/* ── Stage ────────────────────────────────────────────────── */}
       <Stage />
 
-      {/* ── Curved door arc (sits on the stage) ──────────────────── */}
       <ArcGallery selectedDesignId={selectedId} onSelect={handleSelect} project={project} />
 
       {/* ── Navigation arrows — centered bottom, always visible ───── */}
       <Html fullscreen>
         <div style={{
-          position:  'absolute',
-          bottom:    '36px',
-          left:      '50%',
-          transform: 'translateX(-50%)',
-          display:   'flex',
-          alignItems: 'center',
-          gap:       '20px',
-          zIndex:    10,
-          pointerEvents: 'none',
-        }}>
+  position:  'fixed',
+  bottom:    '40px',
+  left:      '50%',
+  transform: 'translateX(-50%)',
+  display:   'flex',
+  alignItems: 'center',
+  gap:       '20px',
+  zIndex:    99999,          // Increased z-index
+  pointerEvents: 'none',
+  width: 'auto',             // Added
+  height: 'auto',            // Added
+}}>
           <button onClick={handlePrev} style={arrowStyle}
             onMouseEnter={e => e.currentTarget.style.background = 'rgba(184,134,11,0.75)'}
             onMouseLeave={e => e.currentTarget.style.background = arrowStyle.background}
