@@ -52,13 +52,25 @@
 │   ├── assets
 │   ├── design
 │   │   ├── colors
+│   │   │   ├── new_set.bin
+│   │   │   ├── new_set.gltf
+│   │   │   ├── Wood049_2K-JPG_Color.jpg
+│   │   │   ├── Wood049_2K-JPG_NormalGL.jpg
+│   │   │   ├── Wood049_2K-JPG_Roughness.jpg
+│   │   │   ├── Wood049.jpg
 │   │   │   ├── Wood1.jpg
 │   │   │   ├── Wood2.jpg
 │   │   │   ├── Wood3.jpg
 │   │   │   ├── Wood4.jpg
 │   │   │   └── Wood5.jpg
 │   │   ├── new_set.bin
-│   │   └── new_set.gltf
+│   │   ├── new_set.gltf
+│   │   ├── Wood049_2K-JPG_Color.jpg
+│   │   ├── Wood049_2K-JPG_NormalGL.jpg
+│   │   ├── Wood049_2K-JPG_Roughness.png
+│   │   ├── Wood058_2K-JPG_Color.jpg
+│   │   ├── Wood058_2K-JPG_NormalDX.jpg
+│   │   └── Wood058_2K-JPG_Roughness.png
 │   ├── Dockerfile
 │   ├── requirements.txt
 │   └── scripts
@@ -69,36 +81,46 @@
 ├── Code
 │   └── Ok I want to develop a web application t.md
 ├── design
-│   └── 3d_model
-│       ├── AI_GLTF
-│       │   ├── 3 design
-│       │   │   ├── Door_AO-Door_Metallic.png
-│       │   │   ├── Door_BaseColor.png
-│       │   │   ├── Door_Normal.png
-│       │   │   ├── PlaneDooR_TEST.bin
-│       │   │   └── PlaneDooR_TEST.gltf
-│       │   ├── door_master.bin
-│       │   ├── door_master.gltf
-│       │   ├── door2_baseColor.png
-│       │   ├── door2_metallicRoughness.png
-│       │   ├── door2_normal.png
-│       │   ├── license.txt
-│       │   └── new_model
-│       │       ├── scene.bin
-│       │       ├── scene.gltf
-│       │       └── textures
-│       │           ├── door2_baseColor.png
-│       │           ├── door2_metallicRoughness.png
-│       │           └── door2_normal.png
-│       └── door_gltf
-│           ├── Door_AO-Door_Metallic.png
-│           ├── Door_BaseColor.png
-│           ├── door_master.bin
-│           ├── door_master.gltf
-│           ├── Door_Normal.png
-│           ├── door2_baseColor.png
-│           ├── door2_metallicRoughness.png
-│           └── door2_normal.png
+│   ├── 3d_model
+│   │   ├── AI_GLTF
+│   │   │   ├── 3 design
+│   │   │   │   ├── Door_AO-Door_Metallic.png
+│   │   │   │   ├── Door_BaseColor.png
+│   │   │   │   ├── Door_Normal.png
+│   │   │   │   ├── PlaneDooR_TEST.bin
+│   │   │   │   └── PlaneDooR_TEST.gltf
+│   │   │   ├── door_master.bin
+│   │   │   ├── door_master.gltf
+│   │   │   ├── door2_baseColor.png
+│   │   │   ├── door2_metallicRoughness.png
+│   │   │   ├── door2_normal.png
+│   │   │   ├── license.txt
+│   │   │   └── new_model
+│   │   │       ├── scene.bin
+│   │   │       ├── scene.gltf
+│   │   │       └── textures
+│   │   │           ├── door2_baseColor.png
+│   │   │           ├── door2_metallicRoughness.png
+│   │   │           └── door2_normal.png
+│   │   └── door_gltf
+│   │       ├── Door_AO-Door_Metallic.png
+│   │       ├── Door_BaseColor.png
+│   │       ├── door_master.bin
+│   │       ├── door_master.gltf
+│   │       ├── Door_Normal.png
+│   │       ├── door2_baseColor.png
+│   │       ├── door2_metallicRoughness.png
+│   │       └── door2_normal.png
+│   └── New_color_modify
+│       ├── New Folder
+│       ├── new_set.bin
+│       ├── new_set.gltf
+│       ├── Wood049_2K-JPG_Color.jpg
+│       ├── Wood049_2K-JPG_NormalGL.jpg
+│       ├── Wood049_2K-JPG_Roughness.png
+│       ├── Wood058_2K-JPG_Color.jpg
+│       ├── Wood058_2K-JPG_NormalDX.jpg
+│       └── Wood058_2K-JPG_Roughness.png
 ├── docker-compose.yml
 ├── frontend
 │   ├── Dockerfile
@@ -150,4 +172,4 @@
 ├── README.md
 └── SETUP.md
 
-29 directories, 122 files
+31 directories, 142 files
