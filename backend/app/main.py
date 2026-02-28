@@ -12,10 +12,21 @@ app = FastAPI()
 
 # --- CORS CONFIGURATION (CRITICAL FOR LIVE DEPLOYMENT) ---
 origins = [
-    "http://localhost:5173",  # For local development
-    "https://inwinn.up.railway.app", # YOUR LIVE FRONTEND
-    "https://inwinn-production-6945.up.railway.app" # The backend itself
+    "http://localhost:5173",
+    "http://localhost:3000",
+    "https://distinguished-possibility-production.up.railway.app",  # Old URL
+    "https://inwinn.up.railway.app",  # NEW URL - ADD THIS
+    "https://inwinn-production-6945.up.railway.app",  # Backend URL
+    "*",  # Allow all (temporary for testing)
 ]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 app.add_middleware(
     CORSMiddleware,
