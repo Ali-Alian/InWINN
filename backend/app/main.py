@@ -12,9 +12,9 @@ app = FastAPI()
 
 # --- CORS CONFIGURATION (CRITICAL FOR LIVE DEPLOYMENT) ---
 origins = [
-    "http://localhost:5173",  # Local Frontend
-    "http://localhost:3000",  # Alternative Local
-                        # ALLOW ALL (Simplest for first deployment)
+    "http://localhost:5173",  # For local development
+    "https://inwinn.up.railway.app", # YOUR LIVE FRONTEND
+    "https://inwinn-production-6945.up.railway.app" # The backend itself
 ]
 
 app.add_middleware(
