@@ -66,14 +66,15 @@ async def register(user_data: UserCreate, db: Session = Depends(get_db)):
         db.commit()
         db.refresh(db_user)
         
-        # Email Varification For the localhost and live server
-        # verify_link = f"http://localhost:5173/verify-email?token={token}" 
-        # verify_link = f"https://inwinn.up.railway.app/verify-email?token={token}"
-        verify_link = f"{settings.FRONTEND_URL}/reset-password?token={token}"
-
-
-        email_body = f"Hello {user_data.full_name},\n\nThank you for registering with Door Designer.\nPlease verify your email address by clicking the link below:\n\n{verify_link}\n\nThank you!"
-        send_automated_email(user_data.email, "Verify Your Account", email_body)
+        # Send verification email (non-blocking - don't fail registration if email fails)
+        try:
+            verify_link = f"{settings.FRONTEND_URL}/verify-email?token={token}"  # FIXED: was /reset-password
+            email_body = f"Hello {user_data.full_name},\n\nThank you for registering with Door Designer.\nPlease verify your email address by clicking the link below:\n\n{verify_link}\n\nThank you!"
+            send_automated_email(user_data.email, "Verify Your Account", email_body)
+        except Exception as email_error:
+            # Log error but don't block registration
+            print(f"Warning: Failed to send verification email to {user_data.email}: {email_error}")
+            log_debug("auth.py:email", "Email send failed", {"error": str(email_error)}, "EMAIL_FAIL")
         
         return db_user
     except HTTPException:
@@ -135,13 +136,13 @@ async def forgot_password(request: ForgotPasswordRequest, db: Session = Depends(
         user.reset_token_expires = datetime.utcnow() + timedelta(hours=1)
         db.commit()
         
-        # Reset link for account password reset for the local host and live server 
-        # reset_link = f"http://localhost:5173/reset-password?token={token}"
-        # reset_link = f"https://inwinn.up.railway.app/reset-password?token={token}"
-        reset_link = f"{settings.FRONTEND_URL}/reset-password?token={token}"
-
-        email_body = f"Hello,\n\nPlease click the link below to reset your password:\n{reset_link}\n\nIf you did not request this, please ignore this email."
-        send_automated_email(user.email, "Password Reset Request", email_body)
+        # Send password reset email (non-blocking)
+        try:
+            reset_link = f"{settings.FRONTEND_URL}/reset-password?token={token}"
+            email_body = f"Hello,\n\nPlease click the link below to reset your password:\n{reset_link}\n\nIf you did not request this, please ignore this email."
+            send_automated_email(user.email, "Password Reset Request", email_body)
+        except Exception as email_error:
+            print(f"Warning: Failed to send password reset email to {user.email}: {email_error}")
         
     return {"message": "If an account exists, a reset link has been sent to your email."}
 
