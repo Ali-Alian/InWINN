@@ -20,7 +20,7 @@ docker compose -f docker-compose.dev.yml up --build
 
 The first start takes a few minutes. After that, changes in the code show up by themselves. Stop the app with Ctrl+C. Your local accounts and requests are kept.
 
-No emails are sent. They are printed in the terminal, including the link that confirms a new account.
+No emails are sent. They are printed in the terminal. New accounts can log in right away, because `docker-compose.dev.yml` switches the email confirmation off (`EMAIL_VERIFICATION`).
 
 The commands below need the app to be running. Use a second terminal.
 

@@ -11,3 +11,4 @@ with create_engine(local, isolation_level="AUTOCOMMIT").connect() as connection:
 
 os.environ["DATABASE_URL"] = local.set(database="door_designer_test").render_as_string(hide_password=False)
 os.environ["SMTP_EMAIL"] = "test@example.com"  # emails are printed, not sent
+os.environ["EMAIL_VERIFICATION"] = "true"  # as on the live server
