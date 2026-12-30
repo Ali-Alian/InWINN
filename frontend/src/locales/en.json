@@ -1,0 +1,13 @@
+{
+  "login": {
+    "appName": "INWINN 3D Door Designer",
+    "title": "Login",
+    "email": "Email",
+    "password": "Password",
+    "forgotPassword": "Forgot Password?",
+    "submit": "Login",
+    "submitting": "Logging in...",
+    "noAccount": "Don't have an account?",
+    "register": "Register here"
+  }
+}
