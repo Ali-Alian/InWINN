@@ -7,8 +7,6 @@ export default defineConfig({
   server: {
     // This allows the app to run on port 5173 (standard for Vite)
     port: 5173,
-    // This allows the app to be accessible externally (important for Docker/Railway)
-    host: true, 
   },
   build: {
     // This tells Vite to put the final production code in a folder named 'dist'

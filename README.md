@@ -1,138 +1,60 @@
-# Door Designer Web Application
+# InWinn Door Designer
 
-A web application that allows users to design custom doors with 3D visualization, built with FastAPI, Django, React, and Three.js.
+Customers log in, choose a door design and color, see the door in a 3D room and send a request. InWinn approves or rejects it.
 
-## Features
+- `backend/`: FastAPI and PostgreSQL
+- `frontend/`: React and three.js
+- `docker-compose.dev.yml`: the whole app on your own computer
+- `docker-compose.yml` and `Caddyfile`: the live server only
 
-- User authentication (register/login)
-- 3D door visualization in a room environment
-- Customizable door properties:
-  - Wood type selection
-  - Door color/texture
-  - Door design
-  - Door dimensions (width, height, thickness)
-  - Frame color
-  - Frame design
-  - Frame thickness
-- Project management (create, save, load projects)
-- Export/import glTF models
-- Admin panel for managing resources
+## Start the app
 
-## Tech Stack
+You need [Docker Desktop](https://www.docker.com/products/docker-desktop/). In the project folder:
 
-### Backend
-- **FastAPI** - REST API
-- **Django** - Admin panel
-- **SQLAlchemy** - ORM
-- **PostgreSQL** - Database
-- **JWT** - Authentication
-
-### Frontend
-- **React** - UI framework
-- **react-three-fiber** - 3D rendering
-- **Three.js** - 3D graphics
-- **Zustand** - State management
-- **Axios** - HTTP client
-
-## Project Structure
-
-```
-InWInn/
-├── backend/
-│   ├── app/
-│   │   ├── routers/      # API endpoints
-│   │   ├── models.py     # Database models
-│   │   ├── schemas.py    # Pydantic schemas
-│   │   └── main.py       # FastAPI app
-│   └── admin/            # Django admin panel
-├── frontend/
-│   └── src/
-│       ├── components/   # React components
-│       ├── pages/        # Page components
-│       └── store/        # State management
-├── Design/               # Assets (3D models, textures)
-└── docker-compose.yml    # Docker configuration
+```bash
+docker compose -f docker-compose.dev.yml up --build
 ```
 
-## Quick Start
+- App: http://localhost:5173
+- API: http://localhost:8000/docs
 
-See [QUICKSTART.md](QUICKSTART.md) for a step-by-step guide to get the application running.
+The first start takes a few minutes. After that, changes in the code show up by themselves. Stop the app with Ctrl+C. Your local accounts and requests are kept.
 
-## Setup
+No emails are sent. They are printed in the terminal, including the link that confirms a new account.
 
-### Prerequisites
-- Docker and Docker Compose
-- Node.js 18+ (for local development)
-- Python 3.11+ (for local development)
+The commands below need the app to be running. Use a second terminal.
 
-### Running with Docker
+## Make an admin account
 
-1. Clone the repository
-2. Copy `.env.example` to `.env` in the backend directory and configure:
+```bash
+docker compose -f docker-compose.dev.yml exec backend python scripts/create_admin.py
+```
+
+## Run the test
+
+It plays the full customer journey in its own database, so your local requests stay as they are.
+
+```bash
+docker compose -f docker-compose.dev.yml exec backend pytest
+```
+
+## Change a database table
+
+1. Change `backend/app/models.py`.
+2. Create the migration, then read the new file in `backend/migrations/versions/`:
+
    ```bash
-   cd backend
-   cp .env.example .env
+   docker compose -f docker-compose.dev.yml exec backend alembic revision --autogenerate -m "what changed"
    ```
-3. Start all services:
+
+3. Apply it. This also happens at every start.
+
    ```bash
-   docker-compose up -d
+   docker compose -f docker-compose.dev.yml exec backend alembic upgrade head
    ```
-4. Access the application:
-   - Frontend: http://localhost:3000
-   - Backend API: http://localhost:8000
-   - API Docs: http://localhost:8000/docs
 
-### Local Development
+## Add or change text on the screen
 
-#### Backend
-```bash
-cd backend
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-pip install -r requirements.txt
-uvicorn app.main:app --reload
-```
+The text is in `frontend/src/locales/`, in one file per language: `en.json`, `ar.json` and `fa.json`. `Login.jsx` shows how a page uses it.
 
-#### Frontend
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-## Database Setup
-
-The database will be automatically created when you run Docker Compose. For local development, create a PostgreSQL database and update the `DATABASE_URL` in `.env`.
-
-## Admin Panel
-
-Access the Django admin panel at `/admin/` (when configured). Create a superuser:
-```bash
-cd backend/admin
-python manage.py createsuperuser
-```
-
-## API Endpoints
-
-- `POST /api/auth/register` - Register new user
-- `POST /api/auth/login` - Login
-- `GET /api/auth/me` - Get current user
-- `GET /api/projects/` - List user projects
-- `POST /api/projects/` - Create project
-- `GET /api/woods/` - List wood types
-- `GET /api/designs/door` - List door designs
-- `GET /api/designs/frame` - List frame designs
-- `GET /api/models/` - List 3D models
-
-See full API documentation at `/docs` when the server is running.
-
-## License
-
-MIT
-
-
-
-
-
-
-
+There is no language menu yet. To see the login page in Arabic, open the browser console, type `localStorage.language = 'ar'`, press Enter and refresh the page. Use `'fa'` for Persian and `'en'` to go back.

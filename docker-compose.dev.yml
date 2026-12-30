@@ -1,0 +1,54 @@
+# The whole app on your own computer:
+#   docker compose -f docker-compose.dev.yml up --build
+# These settings win over backend/.env, so nothing here reaches the live database or sends a real email.
+name: inwinn-dev
+
+services:
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: door_designer
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: pg_isready -U postgres -d door_designer
+      interval: 2s
+      retries: 30
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile_inline: |
+        FROM python:3.11-slim
+        WORKDIR /app
+        COPY requirements.txt requirements-dev.txt ./
+        RUN pip install --no-cache-dir -r requirements-dev.txt
+    command: sh -c "alembic upgrade head && python scripts/populate_design_data.py && exec uvicorn app.main:app --host 0.0.0.0 --reload"
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/door_designer
+      SECRET_KEY: local
+      SMTP_EMAIL: test@example.com  # emails are printed in this terminal instead of sent
+      PYTHONUNBUFFERED: 1  # and appear there right away
+      FRONTEND_URL: http://localhost:5173
+    volumes:
+      - ./backend:/app
+    ports:
+      - "127.0.0.1:8000:8000"  # 127.0.0.1: reachable only from this computer
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    image: node:18-alpine
+    working_dir: /app
+    command: sh -c "npm install && npm run dev -- --host"
+    volumes:
+      - ./frontend:/app
+      - node_modules:/app/node_modules
+    ports:
+      - "127.0.0.1:5173:5173"
+
+volumes:
+  database:
+  node_modules:
