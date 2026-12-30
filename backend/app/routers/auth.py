@@ -2,9 +2,6 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 from datetime import timedelta, datetime
-from pathlib import Path
-import json
-import traceback
 import secrets
 from app.database import get_db
 from app.models import User
@@ -21,25 +18,8 @@ from app.config import settings
 
 router = APIRouter()
 
-LOG_PATH = Path("/.cursor/debug.log")
-def log_debug(location, message, data, hypothesis_id):
-    try:
-        with open(LOG_PATH, "a", encoding="utf-8") as f:
-            f.write(json.dumps({
-                "id": f"log_{hash(location)}_{hash(message)}",
-                "timestamp": __import__("time").time() * 1000,
-                "location": location,
-                "message": message,
-                "data": data,
-                "sessionId": "debug-session",
-                "runId": "run1",
-                "hypothesisId": hypothesis_id
-            }) + "\n")
-    except: pass
-
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 async def register(user_data: UserCreate, db: Session = Depends(get_db)):
-    log_debug("auth.py:52", "Register endpoint called", {"email": user_data.email}, "A")
     try:
         db_user = db.query(User).filter(User.email == user_data.email).first()
         if db_user:
@@ -74,13 +54,11 @@ async def register(user_data: UserCreate, db: Session = Depends(get_db)):
         except Exception as email_error:
             # Log error but don't block registration
             print(f"Warning: Failed to send verification email to {user_data.email}: {email_error}")
-            log_debug("auth.py:email", "Email send failed", {"error": str(email_error)}, "EMAIL_FAIL")
         
         return db_user
     except HTTPException:
         raise
     except Exception as e:
-        log_debug("auth.py:125", "Unexpected exception", {"error": str(e)}, "F")
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Registration failed: {str(e)}")
 
 @router.post("/verify-email")
