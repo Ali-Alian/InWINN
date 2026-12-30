@@ -1,12 +1,8 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from app.database import engine, Base
 from app.routers import auth, projects, woods, designs, admin, models as models_router, export
 import os
-
-# Create Database Tables
-Base.metadata.create_all(bind=engine)
 
 app = FastAPI()
 
