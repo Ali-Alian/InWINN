@@ -1,7 +1,9 @@
 """Accounts: register, confirm the email, log in, change the profile, reset the password."""
 import re
+import time
 from datetime import timedelta
 
+import jwt
 import pytest
 
 from app.config import settings
@@ -186,6 +188,13 @@ def test_an_older_account_with_capital_letters_still_works(client, new_account):
     assert old.get("/api/auth/me").json()["email"] == "Old.Customer@example.com"
 
 
+def test_a_strange_login_request_does_not_freeze_the_site(client):
+    """With python-multipart 0.0.6 this one request stopped the whole site for 20 seconds."""
+    start = time.monotonic()
+    client.post("/api/auth/login", content=b"a=1", headers={"Content-Type": 'application/x-www-form-urlencoded; !="' + "\\" * 40})
+    assert time.monotonic() - start < 2
+
+
 def test_password_guessing_stops_only_this_account(client, customer, new_account, emails):
     for number in range(10):
         assert log_in(client, customer.email, f"guess {number}").status_code == 401
@@ -201,19 +210,31 @@ def me(client, token):
     return client.get("/api/auth/me", headers={"Authorization": f"Bearer {token}"}).status_code
 
 
-def test_login_ends(client, customer):
-    assert me(client, create_access_token({"sub": customer.email}, timedelta(minutes=1))) == 200
-    assert me(client, create_access_token({"sub": customer.email}, timedelta(minutes=-1))) == 401
+def test_login_ends(client, customer, db):
+    user = db.get(User, customer.id)
+    assert me(client, create_access_token(user, timedelta(minutes=1))) == 200
+    assert me(client, create_access_token(user, timedelta(minutes=-1))) == 401
 
 
-def test_a_false_login_token_is_refused(client, customer, monkeypatch):
+def test_a_false_login_token_is_refused(client, customer, db, monkeypatch):
+    user = db.get(User, customer.id)
     assert me(client, "nonsense") == 401
-    assert me(client, create_access_token({"sub": "nobody@example.com"})) == 401
-    assert me(client, create_access_token({})) == 401
-    monkeypatch.setattr(settings, "SECRET_KEY", "the key of an attacker")
-    forged = create_access_token({"sub": customer.email})
+    assert me(client, create_access_token(User(email="nobody@example.com", hashed_password=user.hashed_password))) == 401
+    assert me(client, create_access_token(User(email=customer.email, hashed_password="of somebody else"))) == 401
+    for incomplete in ({}, {"sub": customer.email}):
+        assert me(client, jwt.encode(incomplete, settings.SECRET_KEY, algorithm="HS256")) == 401
+    assert me(client, jwt.encode({"sub": customer.email}, "", algorithm="none")) == 401
+    monkeypatch.setattr(settings, "SECRET_KEY", "the key of an attacker who knows everything else")
+    forged = create_access_token(user)
     monkeypatch.undo()
     assert me(client, forged) == 401
+
+
+def test_a_new_password_ends_the_login_on_every_device(client, customer, emails):
+    assert customer.get("/api/auth/me").status_code == 200
+    reset(client, ask_for_reset(client, emails, customer))
+    assert customer.get("/api/auth/me").status_code == 401
+    assert log_in(client, customer.email, "new-password").status_code == 200
 
 
 def test_deactivating_ends_a_running_login(customer, admin):

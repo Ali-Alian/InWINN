@@ -116,7 +116,7 @@ def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depend
     if settings.EMAIL_VERIFICATION and not user.email_verified:
         # 403 tells the login page to offer the email again
         raise HTTPException(status_code=403, detail="Please verify your email before logging in. Check your inbox.")
-    return {"access_token": create_access_token({"sub": user.email}), "token_type": "bearer"}
+    return {"access_token": create_access_token(user), "token_type": "bearer"}
 
 
 @router.get("/me", response_model=UserResponse)

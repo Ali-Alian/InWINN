@@ -2,7 +2,6 @@
 import re
 
 import pytest
-from fastapi.routing import APIRoute
 
 from app.main import app
 
@@ -11,7 +10,7 @@ PUBLIC = {
     "/", "/api/auth/register", "/api/auth/verify-email", "/api/auth/login",
     "/api/auth/resend-verification", "/api/auth/forgot-password", "/api/auth/reset-password",
 }
-ROUTES = [(method, route.path) for route in app.routes if isinstance(route, APIRoute) for method in sorted(route.methods)]
+ROUTES = [(method.upper(), path) for path, methods in app.openapi()["paths"].items() for method in methods]
 FOR_ADMINS = [(method, path) for method, path in ROUTES if path.startswith("/api/admin/")] + [
     ("POST", "/api/woods/"), ("DELETE", "/api/woods/{wood_id}"),
     ("POST", "/api/designs/door"), ("POST", "/api/designs/frame"), ("POST", "/api/models/"),

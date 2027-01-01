@@ -22,7 +22,7 @@ with create_engine(local, isolation_level="AUTOCOMMIT").connect() as connection:
 # These win over backend/.env
 os.environ.update({
     "DATABASE_URL": local.set(database="door_designer_test").render_as_string(hide_password=False),
-    "SECRET_KEY": "test",
+    "SECRET_KEY": "only-for-the-tests-never-for-the-live-server",
     "SMTP_EMAIL": "test@example.com",  # emails are printed, not sent
     "SMTP_PASSWORD": "not-a-password",
     "SMTP_SERVER": "mail.invalid",
@@ -81,9 +81,8 @@ class Account(TestClient):
             session.add(user)
             session.commit()
             self.id, self.email, self.full_name = user.id, user.email, user.full_name
-        super().__init__(app, raise_server_exceptions=False, headers={
-            "Authorization": f"Bearer {create_access_token({'sub': self.email})}",
-        })
+            token = create_access_token(user)
+        super().__init__(app, raise_server_exceptions=False, headers={"Authorization": f"Bearer {token}"})
 
     def send_request(self, **fields):
         answer = self.post("/api/projects/", json={**DOOR, **fields})
