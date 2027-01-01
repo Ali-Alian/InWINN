@@ -1,0 +1,31 @@
+# Small files for the website
+
+The originals in `backend/design` are large, 41 MB for the doors alone. This script makes the small versions that the website loads: one file with the shapes of all doors, the wood photos, and a picture of every design.
+
+Run it after changing a door or a wood photo. You need Docker Desktop. In the main project folder:
+
+```bash
+docker run --rm -v "$PWD":/app -w /app/tools/web-assets node:22-alpine sh -c "npm ci && npm run build"
+```
+
+It takes about a minute. Then commit `backend/design/web` and `frontend/src/webAssets.json` together.
+
+## Add a wood photo
+
+1. Save the photo in `backend/design/colors`. The grain must run up and down.
+2. Run the command above.
+3. In the admin panel, open Colors and add the color with the address `/design/colors/` and the name of the file.
+
+## Add a door
+
+1. Add the door to `backend/design/new_set.glb`, in the same place and size as the other doors, and call it `d_17`.
+2. Run the command above.
+3. Add the design to the database: open http://localhost:8000/docs, log in as admin and send `{"name": "Design 17"}` with `POST /api/designs/door`.
+
+## Where the other files in `frontend/public` come from
+
+- `draco/`: unpacks the door file. From three.js 0.158, Apache License 2.0.
+- `lighting/`: a half-size copy of "Venice Sunset" from Poly Haven, free to use (CC0).
+- `fonts/`: from three.js 0.158, with their own license.
+
+To replace one of these, give the new file a new name, because browsers keep the old one for a month.

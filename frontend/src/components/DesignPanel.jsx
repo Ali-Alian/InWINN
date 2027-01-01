@@ -1,7 +1,6 @@
 import { useState } from 'react'
+import { designPictureUrl, swatchUrl, TOTAL_DESIGNS } from '../webAssets'
 import './DesignPanel.css'
-
-const TOTAL_DESIGNS = 16
 
 function DesignPanel({ project, woods, doorDesigns, frameDesigns, models3D, onUpdate }) {
   const [activeTab, setActiveTab] = useState('door')
@@ -9,13 +8,6 @@ function DesignPanel({ project, woods, doorDesigns, frameDesigns, models3D, onUp
   if (!project) return null
 
   const isHexColor = (url) => /^#[0-9A-F]{6}$/i.test(url?.trim() || '')
-
-  const getSafeUrl = (url) => {
-    if (!url) return ''
-    const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
-    if (url.startsWith('http')) return url
-    return `${API_URL}${url}`.replace(/ /g, '%20')
-  }
 
   const selectedId = project.door_design_id || 1
 
@@ -67,11 +59,7 @@ function DesignPanel({ project, woods, doorDesigns, frameDesigns, models3D, onUp
                       onClick={() => onUpdate({ door_design_id: id })}
                       title={match?.name || `Design ${id}`}
                     >
-                      {match?.design_url ? (
-                        <img src={getSafeUrl(match.design_url)} alt={match.name} />
-                      ) : (
-                        <div className="design-placeholder">{id}</div>
-                      )}
+                      <img src={designPictureUrl(id)} alt="" />
                       <span>{match?.name || `Design ${id}`}</span>
                     </div>
                   )
@@ -96,7 +84,7 @@ function DesignPanel({ project, woods, doorDesigns, frameDesigns, models3D, onUp
                       marginBottom: '0.5rem',
                     }} />
                   ) : (
-                    <img src={getSafeUrl(wood.texture_url)} alt={wood.name} />
+                    <img src={swatchUrl(wood.texture_url)} alt={wood.name} />
                   )}
                   <span>{wood.name}</span>
                 </div>
@@ -125,7 +113,7 @@ function DesignPanel({ project, woods, doorDesigns, frameDesigns, models3D, onUp
                       marginBottom: '0.5rem',
                     }} />
                   ) : (
-                    <img src={getSafeUrl(wood.texture_url)} alt={wood.name} />
+                    <img src={swatchUrl(wood.texture_url)} alt={wood.name} />
                   )}
                   <span>{wood.name}</span>
                 </div>

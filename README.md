@@ -53,6 +53,10 @@ docker compose -f docker-compose.dev.yml exec backend pytest
    docker compose -f docker-compose.dev.yml exec backend alembic upgrade head
    ```
 
+## Add a door or a wood photo
+
+One command makes the small files for the website from the originals: [tools/web-assets](tools/web-assets/README.md).
+
 ## Add or change text on the screen
 
 The text is in `frontend/src/locales/`, in one file per language: `en.json`, `ar.json` and `fa.json`. `Login.jsx` shows how a page uses it.

@@ -13,6 +13,7 @@ class ErrorBoundary extends React.Component {
   componentDidCatch(error, errorInfo) {
     // Only log to console, no "fetch" calls to port 7242
     console.error('ErrorBoundary caught an error:', error, errorInfo)
+    this.props.onError?.()
   }
 
   render() {

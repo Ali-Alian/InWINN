@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, Suspense, useCallback } from 'react'
+import { useEffect, useState, Suspense, useCallback } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Canvas } from '@react-three/fiber'
 import { OrbitControls, Environment, Html, useProgress } from '@react-three/drei'
@@ -21,28 +21,14 @@ function Loader() {
   )
 }
 
-function SceneProxy({ projectRef, onUpdateRef }) {
-  const [, forceUpdate] = useState(0)
-
-  useEffect(() => {
-    const id = setInterval(() => forceUpdate(n => n + 1), 80)
-    return () => clearInterval(id)
-  }, [])
-
-  const project = projectRef.current
-  if (!project) return null
-
-  return <RoomScene project={project} onUpdate={onUpdateRef.current} />
-}
-
-function SceneShell({ projectRef, onUpdateRef, interactionEnabled }) {
+function SceneShell({ project, onUpdate, interactionEnabled }) {
   return (
     <Suspense fallback={<Loader />}>
       <ambientLight intensity={0.5} />
       <directionalLight position={[5, 5, 5]} intensity={1} />
-      <Environment preset="sunset" />
+      <Environment files="/lighting/venice_sunset_512.hdr" />
 
-      <SceneProxy projectRef={projectRef} onUpdateRef={onUpdateRef} />
+      {project && <RoomScene project={project} onUpdate={onUpdate} />}
 
       <OrbitControls
         makeDefault
@@ -77,9 +63,6 @@ function Designer() {
   const [showSavePopup, setShowSavePopup] = useState(false)
 
   const navigate = useNavigate()
-
-  const projectRef  = useRef(null)
-  const onUpdateRef = useRef(null)
 
   useEffect(() => { loadData() }, [projectId]) // eslint-disable-line
 
@@ -118,7 +101,6 @@ function Designer() {
         }
       }
 
-      projectRef.current = loaded
       setProject(loaded)
     } catch (error) {
       console.error('Failed to load data:', error)
@@ -129,17 +111,9 @@ function Designer() {
     }
   }
 
-  useEffect(() => { projectRef.current = project }, [project])
-
   const handleProjectUpdate = useCallback((updates) => {
-    setProject(prev => {
-      const next = { ...prev, ...updates }
-      projectRef.current = next
-      return next
-    })
+    setProject(prev => ({ ...prev, ...updates }))
   }, [])
-
-  onUpdateRef.current = handleProjectUpdate
 
   const handleSaveClick = () => {
     setShowSavePopup(true)
@@ -189,10 +163,10 @@ function Designer() {
           }}
         >
           <ErrorBoundary fallback={<div className="error-msg">3D Scene Error. Please Refresh.</div>}>
-            <Canvas camera={{ position: [3, 2, 3], fov: 50 }}>
+            <Canvas frameloop="demand" camera={{ position: [3, 2, 3], fov: 50 }}>
               <SceneShell 
-                projectRef={projectRef} 
-                onUpdateRef={onUpdateRef}
+                project={project}
+                onUpdate={handleProjectUpdate}
                 interactionEnabled={!showSavePopup}
               />
             </Canvas>
