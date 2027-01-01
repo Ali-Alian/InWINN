@@ -51,9 +51,14 @@ def checked(request: ProjectCreate, db: Session, saved: dict = {}) -> dict:
     return values
 
 
+def visible_requests(user: User, db: Session):
+    """The customer's list, without the requests that the customer deleted."""
+    return db.query(Project).filter(Project.user_id == user.id, Project.hidden_by_customer == False)
+
+
 def own_request(project_id: int, user: User, db: Session, lock: bool = False) -> Project:
     """With lock=True, InWinn can't answer a request in the moment in which the customer changes it."""
-    query = db.query(Project).filter(Project.id == project_id, Project.user_id == user.id)
+    query = visible_requests(user, db).filter(Project.id == project_id)
     project = (query.with_for_update() if lock else query).first()
     if not project:
         raise HTTPException(status_code=404, detail="Request not found")
@@ -63,7 +68,7 @@ def own_request(project_id: int, user: User, db: Session, lock: bool = False) ->
 @router.post("/", response_model=ProjectResponse, status_code=status.HTTP_201_CREATED)
 def create_project(project: ProjectCreate, emails: BackgroundTasks, current_user: User = Depends(get_current_active_user), db: Session = Depends(get_db)):
     db.query(User).filter(User.id == current_user.id).with_for_update().one()  # two requests at once are counted one after the other
-    if db.query(Project).filter(Project.user_id == current_user.id).count() >= 10:
+    if visible_requests(current_user, db).count() >= 10:
         raise HTTPException(status_code=400, detail="Maximum 10 requests allowed per account.")
     db_project = Project(**checked(project, db), user_id=current_user.id, status="pending")
     db.add(db_project)
@@ -84,7 +89,7 @@ def create_project(project: ProjectCreate, emails: BackgroundTasks, current_user
 
 @router.get("/", response_model=List[ProjectResponse])
 def get_projects(current_user: User = Depends(get_current_active_user), db: Session = Depends(get_db)):
-    return db.query(Project).filter(Project.user_id == current_user.id).order_by(Project.id).all()
+    return visible_requests(current_user, db).order_by(Project.id).all()
 
 
 @router.get("/{project_id}", response_model=ProjectResponse)
@@ -123,8 +128,9 @@ def cancel_project(project_id: int, current_user: User = Depends(get_current_act
 
 @router.delete("/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_project(project_id: int, current_user: User = Depends(get_current_active_user), db: Session = Depends(get_db)):
+    """Only hides the request from the customer, because InWinn keeps the record."""
     project = own_request(project_id, current_user, db, lock=True)
-    if project.status == "approved":
-        raise HTTPException(status_code=400, detail="An approved request cannot be deleted, because InWinn is making these doors.")
-    db.delete(project)
+    if project.status == "pending":
+        project.status = "cancelled"  # InWinn should not work on it any more
+    project.hidden_by_customer = True
     db.commit()

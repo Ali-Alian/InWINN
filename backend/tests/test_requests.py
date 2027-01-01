@@ -121,17 +121,26 @@ def test_an_older_request_keeps_what_is_no_longer_offered(customer, db):
 
 # Delete
 
-def test_delete_a_pending_request(customer):
+def test_delete_a_pending_request(customer, decide, stored):
     request = customer.send_request()
     assert customer.delete(f"/api/projects/{request['id']}").status_code == 204
     assert customer.get("/api/projects/").json() == []
+    assert stored(request).status == "cancelled"
+    assert decide(request, "approved").status_code == 409
 
 
-def test_inwinn_keeps_an_approved_request_that_the_customer_deletes(customer, decide, stored):
+def test_inwinn_keeps_a_request_that_the_customer_deletes(customer, admin, decide):
     request = customer.send_request()
     decide(request, "approved")
-    assert customer.delete(f"/api/projects/{request['id']}").status_code == 400
-    assert stored(request) is not None
+    url = f"/api/projects/{request['id']}"
+    assert customer.delete(url).status_code == 204
+    assert customer.get("/api/projects/").json() == []
+    assert customer.get(url).status_code == customer.delete(url).status_code == 404
+    assert customer.get(f"/api/export/{request['id']}/pdf").status_code == 403
+
+    approved = admin.get("/api/admin/projects", params={"status": "approved"}).json()["items"]
+    assert request["id"] in [item["id"] for item in approved]
+    assert admin.get(f"/api/export/{request['id']}/pdf").status_code == 200
 
 
 # Values that make no sense. The form stops them, but the server must do so too.

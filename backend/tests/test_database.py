@@ -17,6 +17,7 @@ def test_the_migrations_match_the_models():
 
 def test_a_database_from_before_alembic_keeps_its_data(customer):
     customer.send_request(name="Old request")
+    command.downgrade(ALEMBIC, "0004")  # without the column of a newer version
     command.stamp(ALEMBIC, "base")  # such a database has the tables, but Alembic knows nothing about them
     command.upgrade(ALEMBIC, "head")
     assert [request["name"] for request in customer.get("/api/projects/").json()] == ["Old request"]
@@ -27,6 +28,7 @@ def test_original_material_is_hidden_but_not_deleted(customer, db):
     db.add(color)
     db.commit()
     request = customer.send_request(wood_id=color.id, door_color_url="original")
+    command.downgrade(ALEMBIC, "0004")  # without the column of a newer version
     command.stamp(ALEMBIC, "0001")
     command.upgrade(ALEMBIC, "head")
     assert "original" not in [wood["texture_url"] for wood in customer.get("/api/woods/").json()]
@@ -56,6 +58,10 @@ def test_old_wood_photos_are_hidden_but_requests_keep_them(customer, db):
         return {wood["texture_url"]: wood["name"] for wood in customer.get("/api/woods/").json()}
 
     fresh = offered()
+    old = Wood(name="Oak", texture_url="/design/colors/Wood3.jpg")
+    db.add(old)
+    db.commit()
+    request = customer.send_request(wood_id=old.id, door_color_url=old.texture_url)
     command.downgrade(ALEMBIC, "0003")
     # Requests of other tests use these colors, so they only get another address for a while
     photos = {color.id: color.texture_url for color in db.query(Wood) if color.texture_url in fresh and color.texture_url.startswith("/")}
@@ -63,10 +69,7 @@ def test_old_wood_photos_are_hidden_but_requests_keep_them(customer, db):
         db.get(Wood, number).texture_url = f"away-{number}"
         db.get(Wood, number).is_active = False
     db.delete(db.get(DoorDesign, 17))
-    old = Wood(name="Oak", texture_url="/design/colors/Wood3.jpg")
-    db.add(old)
     db.commit()
-    request = customer.send_request(wood_id=old.id, door_color_url=old.texture_url)
     command.upgrade(ALEMBIC, "head")
     assert offered() == fresh
     assert db.get(DoorDesign, 17).name == "D17 Inlay"
@@ -77,6 +80,13 @@ def test_old_wood_photos_are_hidden_but_requests_keep_them(customer, db):
         db.get(Wood, number).texture_url = photo
         db.get(Wood, number).is_active = True
     db.commit()
+
+
+def test_old_requests_stay_visible_with_the_new_column(customer):
+    request = customer.send_request()
+    command.downgrade(ALEMBIC, "0004")
+    command.upgrade(ALEMBIC, "head")
+    assert customer.get("/api/projects/").json() == [request]
 
 
 def test_filling_the_catalog_again_changes_nothing(customer, db, capsys):

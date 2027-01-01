@@ -71,7 +71,7 @@ def export_project_pdf(project_id: int, db: Session = Depends(get_db), current_u
     project = db.query(Project).filter(Project.id == project_id).first()
     if not project:
         raise HTTPException(status_code=404, detail="Request not found")
-    if not current_user.is_admin and project.user_id != current_user.id:
+    if not current_user.is_admin and (project.user_id != current_user.id or project.hidden_by_customer):
         raise HTTPException(status_code=403, detail="Not authorized to view this PDF")
     return Response(
         content=work_order(project),

@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Float, Boolean, ForeignKey, DateTime, Text
+from sqlalchemy import false, Column, Integer, String, Float, Boolean, ForeignKey, DateTime, Text
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from app.database import Base
@@ -96,6 +96,7 @@ class Project(Base):
     
     model_3d_id = Column(Integer, ForeignKey("models_3d.id"))
     exported_gltf_url = Column(String(500))
+    hidden_by_customer = Column(Boolean, nullable=False, server_default=false())  # the customer deleted it, InWinn keeps it
     
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())

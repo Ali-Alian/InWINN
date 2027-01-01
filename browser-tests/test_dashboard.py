@@ -38,7 +38,7 @@ def test_requests_and_answers(page, customer, admin, log_in, dialogs):
         expect(card(page, "Waiting")).to_contain_text(text)
 
     expect(page.get_by_role("button", name="Cancel Request")).to_have_count(1)  # only the waiting one
-    expect(page.get_by_role("button", name="Delete")).to_have_count(3)  # all but the approved one
+    expect(page.get_by_role("button", name="Delete")).to_have_count(4)
     card(page, "Yes").get_by_role("heading").click()
     assert dialogs == ["This request is approved. Only pending requests can be edited."]
     expect(page).to_have_url("/dashboard")
@@ -60,8 +60,18 @@ def test_delete_a_request(page, customer, log_in, dialogs):
     log_in(customer)
     card(page, "Hotel").get_by_role("button", name="Delete").click()
     expect(page.get_by_text("No requests yet.")).to_be_visible()
-    assert dialogs == ["Are you sure you want to delete this request permanently?"]
+    assert dialogs == ["Are you sure you want to delete this request? It will also be cancelled."]
     assert customer.requests() == []
+
+
+def test_remove_an_approved_request(page, customer, admin, log_in, dialogs):
+    request = customer.send_request()
+    decide(admin, request, "approved")
+    log_in(customer)
+    card(page, "Hotel").get_by_role("button", name="Delete").click()
+    expect(page.get_by_role("button", name="New Request (0/10)")).to_be_visible()
+    assert dialogs == ["Remove this request from your list? InWinn still makes these doors."]
+    assert request["id"] in [item["id"] for item in admin.api("GET", "/admin/projects?status=approved&limit=100")["items"]]
 
 
 @pytest.mark.parametrize("button", ["Delete", "Cancel Request"])

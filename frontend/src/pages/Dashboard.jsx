@@ -47,11 +47,15 @@ function Dashboard() {
     navigate(`/designer?project=${project.id}`)
   }
 
-  const handleDeleteProject = async (projectId, e) => {
+  const handleDeleteProject = async (project, e) => {
     e.stopPropagation()
-    if (!confirm('Are you sure you want to delete this request permanently?')) return
+    const question = {
+      pending: 'Are you sure you want to delete this request? It will also be cancelled.',
+      approved: 'Remove this request from your list? InWinn still makes these doors.',
+    }[project.status] || 'Are you sure you want to delete this request?'
+    if (!confirm(question)) return
     try {
-      await api.delete(`/api/projects/${projectId}`)
+      await api.delete(`/api/projects/${project.id}`)
       loadProjects()
     } catch (error) {
       alert('Failed to delete the request: ' + (error.response?.data?.detail || error.message))
@@ -152,11 +156,9 @@ function Dashboard() {
                         Cancel Request
                       </button>
                     )}
-                    {project.status !== 'approved' && (
-                      <button onClick={(e) => handleDeleteProject(project.id, e)} className="btn-delete-small">
-                        Delete
-                      </button>
-                    )}
+                    <button onClick={(e) => handleDeleteProject(project, e)} className="btn-delete-small">
+                      Delete
+                    </button>
                   </div>
                 </div>
               </div>
