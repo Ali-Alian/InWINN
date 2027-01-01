@@ -22,7 +22,7 @@ def mail_server(monkeypatch):
             calls.append(("options", options))
 
         def __getattr__(self, name):
-            return lambda *args: calls.append((name, *args))
+            return lambda *args, **options: calls.extend([(name, *args), ("options", options)])
 
     monkeypatch.setattr(settings, "SMTP_EMAIL", "doors@inwinn.test")
     monkeypatch.setattr(settings, "SMTP_PASSWORD", "secret")
@@ -45,6 +45,10 @@ def test_send_an_email(mail_server, monkeypatch, port, expected):
     message = message_from_string(raw)
     assert (sender, to, message["To"]) == ("doors@inwinn.test", "customer@example.com", "customer@example.com")
     assert message.get_payload()[0].get_payload(decode=True).decode() == "متن ایمیل"
+    assert message["Date"] and message["Message-ID"]
+    options = {name: value for call in mail_server if call[0] == "options" for name, value in call[1].items()}
+    assert options["timeout"]  # the app does not wait forever
+    assert options["context"].check_hostname  # a false mail server never gets the password
 
 
 def test_a_broken_mail_server_does_not_stop_the_app(monkeypatch, customer, decide):
@@ -54,11 +58,6 @@ def test_a_broken_mail_server_does_not_stop_the_app(monkeypatch, customer, decid
     monkeypatch.setattr(smtplib, "SMTP_SSL", broken)
     monkeypatch.setattr(smtplib, "SMTP", broken)
     assert decide(customer.send_request(), "approved").status_code == 200
-
-
-def test_the_app_does_not_wait_forever(mail_server):
-    send_automated_email("customer@example.com", "Hello", "Text")
-    assert dict(call for call in mail_server if call[0] == "options")["options"].get("timeout")
 
 
 def test_a_slow_email_does_not_freeze_the_site(monkeypatch, customer):

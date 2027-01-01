@@ -1,5 +1,10 @@
-inwinn.achomi.net {
+{$ADDRESS} {
 	encode zstd gzip
+	header {
+		Strict-Transport-Security max-age=31536000
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+	}
 	handle_path /api/* {
 		reverse_proxy backend:8000
 	}

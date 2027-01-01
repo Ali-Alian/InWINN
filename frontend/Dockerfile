@@ -1,18 +1,16 @@
-FROM node:18-alpine
+FROM node:26-alpine
+
+RUN npm install -g serve@14.2.8
 
 WORKDIR /app
 
-COPY package.json package-lock.json* ./
-RUN npm install 
+COPY package.json package-lock.json ./
+RUN npm ci
 
 COPY . .
 
 ARG VITE_API_URL
-ENV VITE_API_URL=$VITE_API_URL
-
 RUN npm run build
-
-RUN npm install -g serve 
 
 EXPOSE 8080
 

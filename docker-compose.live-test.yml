@@ -1,0 +1,14 @@
+# What is different when ./test.sh live-setup tries docker-compose.yml on your computer
+services:
+  proxy:
+    ports: !override []  # the test visits the website from inside, so nothing else on your computer gets in the way
+    networks:
+      default:
+        aliases:
+          - ${ADDRESS}
+  backup:
+    volumes: !override
+      - backups:/backups  # never in the folder of the real backups
+
+volumes:
+  backups:
