@@ -1,15 +1,18 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
 import { useAuthStore } from './store/authStore'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import Dashboard from './pages/Dashboard'
-import Designer from './pages/Designer'
 import AdminPanel from './pages/AdminPanel'
 import Settings from './pages/Settings'
 import ForgotPassword from './pages/ForgotPassword'
 import ResetPassword from './pages/ResetPassword'
 import VerifyEmail from './pages/VerifyEmail'
 import './App.css'
+
+// The 3D designer is large, so it loads only when someone opens it.
+const Designer = lazy(() => import('./pages/Designer'))
 
 function PrivateRoute({ children }) {
   const { isAuthenticated } = useAuthStore()
@@ -34,7 +37,7 @@ function App() {
         <Route path="/verify-email" element={<VerifyEmail />} />
         
         <Route path="/dashboard" element={<PrivateRoute><Dashboard /></PrivateRoute>} />
-        <Route path="/designer" element={<PrivateRoute><Designer /></PrivateRoute>} />
+        <Route path="/designer" element={<PrivateRoute><Suspense fallback={<div style={{ padding: '50px', textAlign: 'center' }}>Loading Designer...</div>}><Designer /></Suspense></PrivateRoute>} />
         <Route path="/settings" element={<PrivateRoute><Settings /></PrivateRoute>} />
         
         <Route path="/admin" element={<AdminRoute><AdminPanel /></AdminRoute>} />

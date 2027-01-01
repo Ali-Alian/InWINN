@@ -1,0 +1,62 @@
+"""The tables, the start data and the script that makes an admin."""
+import runpy
+
+from alembic import command
+from alembic.config import Config
+
+from app.models import DoorDesign, User, Wood
+from app.security import verify_password
+
+ALEMBIC = Config("alembic.ini")
+
+
+def test_the_migrations_match_the_models():
+    """Fails when models.py was changed without a new migration. See README.md."""
+    command.check(ALEMBIC)
+
+
+def test_a_database_from_before_alembic_keeps_its_data(customer):
+    customer.send_request(name="Old request")
+    command.stamp(ALEMBIC, "base")  # such a database has the tables, but Alembic knows nothing about them
+    command.upgrade(ALEMBIC, "head")
+    assert [request["name"] for request in customer.get("/api/projects/").json()] == ["Old request"]
+
+
+def test_original_material_is_hidden_but_not_deleted(customer, db):
+    color = Wood(name="Original Material", texture_url="original")
+    db.add(color)
+    db.commit()
+    request = customer.send_request(wood_id=color.id, door_color_url="original")
+    command.stamp(ALEMBIC, "0001")
+    command.upgrade(ALEMBIC, "head")
+    assert "original" not in [wood["texture_url"] for wood in customer.get("/api/woods/").json()]
+    assert customer.get(f"/api/projects/{request['id']}").json() == request
+
+
+def test_filling_the_catalog_again_changes_nothing(customer, db, capsys):
+    request = customer.send_request()
+    before = [(table, db.query(table).count()) for table in (Wood, DoorDesign)]
+    runpy.run_path("scripts/populate_design_data.py")
+    assert capsys.readouterr().out.count("nothing changed") == 3
+    assert [(table, db.query(table).count()) for table in (Wood, DoorDesign)] == before
+    assert customer.get(f"/api/projects/{request['id']}").json() == request
+
+
+def make_admin(monkeypatch, email):
+    answers = iter([email, "New Admin", "admin-password"])
+    monkeypatch.setattr("builtins.input", lambda question: next(answers))
+    runpy.run_path("scripts/create_admin.py", run_name="__main__")
+
+
+def test_make_an_admin_account(client, db, monkeypatch):
+    make_admin(monkeypatch, "boss@example.com")
+    user = db.query(User).filter_by(email="boss@example.com").one()
+    assert user.is_admin and verify_password("admin-password", user.hashed_password)
+    login = client.post("/api/auth/login", data={"username": "boss@example.com", "password": "admin-password"})
+    assert login.status_code == 200
+
+
+def test_making_an_admin_does_not_change_an_existing_account(customer, monkeypatch, capsys):
+    make_admin(monkeypatch, customer.email)
+    assert "already exists" in capsys.readouterr().out
+    assert customer.get("/api/auth/me").json()["is_admin"] is False

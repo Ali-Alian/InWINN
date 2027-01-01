@@ -1,12 +1,9 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from app.database import engine, Base
 from app.routers import auth, projects, woods, designs, admin, models as models_router, export
+import mimetypes
 import os
-
-# Create Database Tables
-Base.metadata.create_all(bind=engine)
 
 app = FastAPI()
 
@@ -50,8 +47,27 @@ app.include_router(export.router, prefix="/api/export", tags=["export"])
 # We use os.path to make sure it finds the folder correctly on Linux servers
 design_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "design")
 
+# Python 3.11 does not know these two and would send them as plain text
+mimetypes.add_type("image/webp", ".webp")
+mimetypes.add_type("model/gltf-binary", ".glb")
+
+
+class DesignFiles(StaticFiles):
+    """Lets browsers keep design files instead of downloading them on every visit."""
+
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        if response.status_code in (200, 304):
+            if path.replace(os.sep, "/").startswith("web/"):
+                # File names contain a content hash, so a changed file gets a new address
+                response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+            else:
+                response.headers["Cache-Control"] = "no-cache"  # reuse after checking for changes
+        return response
+
+
 if os.path.exists(design_path):
-    app.mount("/design", StaticFiles(directory=design_path), name="design")
+    app.mount("/design", DesignFiles(directory=design_path), name="design")
 else:
     print(f"WARNING: Design folder not found at {design_path}")
 

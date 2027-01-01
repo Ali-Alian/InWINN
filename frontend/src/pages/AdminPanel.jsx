@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../store/authStore'
 import api from '../api/api'
+import { swatchUrl } from '../webAssets'
 import './AdminPanel.css'
 
 function StatusModal({ isOpen, onClose, onSubmit, actionType, project }) {
@@ -229,6 +230,7 @@ function AdminPanel() {
   const isHexColor = (url) => /^#[0-9A-F]{6}$/i.test(url?.trim() || '')
   const getWoodName = (url) => {
     if (!url) return 'None'
+    if (url === 'original') return 'Original Material' // in older requests, no longer a choice
     const wood = woods.find(w => w.texture_url === url)
     return wood ? wood.name : 'Custom Color'
   }
@@ -399,7 +401,7 @@ function AdminPanel() {
                   {isHexColor(wood.texture_url) ? (
                     <div style={{ width: '100%', height: '120px', backgroundColor: wood.texture_url, border: '2px solid #ddd', borderRadius: '4px', marginBottom: '0.5rem' }} />
                   ) : (
-                    <img src={wood.texture_url?.startsWith('http') ? wood.texture_url : `${import.meta.env.VITE_API_URL || 'http://localhost:8000'}${wood.texture_url}`.replace(/ /g, '%20')} alt={wood.name} onError={(e) => { e.target.style.display = 'none' }} />
+                    <img src={swatchUrl(wood.texture_url)} alt={wood.name} onError={(e) => { e.target.style.display = 'none' }} />
                   )}
                   <h4>{wood.name}</h4>
                   <small style={{ color: '#666', display: 'block', marginBottom: '0.5rem' }}>{wood.texture_url}</small>

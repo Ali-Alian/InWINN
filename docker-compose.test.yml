@@ -1,0 +1,109 @@
+# All automated tests. Start them with ./test.sh
+# Nothing here can reach the internet, so no test can ever send a real email or touch the live server.
+# It has its own database, and it can run while the app from docker-compose.dev.yml is running.
+name: inwinn-test
+
+x-backend: &backend
+  build:
+    context: ./backend
+    dockerfile_inline: |
+      FROM python:3.11-slim
+      WORKDIR /app
+      COPY requirements.txt requirements-dev.txt ./
+      RUN pip install --no-cache-dir -r requirements-dev.txt
+  environment: &settings  # these win over backend/.env
+    DATABASE_URL: postgresql://postgres:postgres@db:5432/door_designer
+    SECRET_KEY: test
+    ACCESS_TOKEN_EXPIRE_MINUTES: 60
+    SMTP_SERVER: mail.invalid
+    SMTP_EMAIL: test@example.com  # emails are printed instead of sent
+    SMTP_PASSWORD: none
+    EMAIL_VERIFICATION: "true"  # as on the live server
+    FRONTEND_URL: http://frontend:8080
+    PYTHONUNBUFFERED: 1
+    PYTHONDONTWRITEBYTECODE: 1
+  volumes:
+    - ./backend:/app
+    - emails:/emails
+  depends_on:
+    db:
+      condition: service_healthy
+
+services:
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: door_designer
+    tmpfs: /var/lib/postgresql/data  # forgotten after every run
+    healthcheck:
+      test: pg_isready -U postgres -d door_designer
+      interval: 2s
+      retries: 30
+
+  backend-tests:
+    <<: *backend
+    command: pytest -p no:cacheprovider
+
+  # The app for the browser tests. The browser tests read the emails from /emails/log.
+  backend:
+    <<: *backend
+    command:
+      - sh
+      - -c
+      - |
+        alembic upgrade head && python scripts/populate_design_data.py
+        printf 'admin@example.com\nInWinn Admin\ntest-password\n' | python scripts/create_admin.py
+        uvicorn app.main:app --host 0.0.0.0 | tee /emails/log
+    healthcheck:
+      test: python -c "import urllib.request as web; web.urlopen('http://localhost:8000')"
+      interval: 2s
+      retries: 30
+    stop_grace_period: 0s
+
+  # Built and served in the same way as on the live server
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile_inline: |
+        FROM node:18-alpine
+        RUN npm install -g serve
+        WORKDIR /packages
+        COPY package.json package-lock.json ./
+        RUN npm ci
+        COPY . /app
+        WORKDIR /app
+        RUN rm -rf node_modules && mv /packages/node_modules . && VITE_API_URL=http://backend:8000 npm run build
+        CMD ["serve", "-s", "dist", "-l", "8080"]
+    stop_grace_period: 0s
+
+  browser-tests:
+    build:
+      context: ./browser-tests
+      dockerfile_inline: |
+        FROM mcr.microsoft.com/playwright/python:v1.63.0-noble
+        COPY requirements.txt ./
+        RUN pip install --no-cache-dir --break-system-packages -r requirements.txt
+    command: pytest -p no:cacheprovider
+    working_dir: /project/browser-tests
+    environment:
+      WEBSITE: http://frontend:8080
+      API: http://backend:8000
+      PYTHONDONTWRITEBYTECODE: 1
+    volumes:
+      - ./browser-tests:/project/browser-tests
+      - ./frontend/src:/project/frontend/src:ro
+      - emails:/emails:ro
+    ipc: host  # the browser needs more shared memory than Docker gives by default
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_started
+
+networks:
+  default:
+    internal: true  # no internet
+
+volumes:
+  emails:

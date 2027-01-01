@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     SMTP_PASSWORD: str = "password"
     
     FRONTEND_URL: str = "http://localhost:5173"
+    EMAIL_VERIFICATION: bool = True  # False: log in without opening the link in the email first
     @property
     def ALLOWED_ORIGINS_LIST(self) -> List[str]:
         return [origin.strip() for origin in self.ALLOWED_ORIGINS.split(",")]

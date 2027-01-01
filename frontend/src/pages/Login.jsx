@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useAuthStore } from '../store/authStore'
 import './Login.css'
 
@@ -9,6 +10,7 @@ function Login() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const navigate = useNavigate()
+  const { t } = useTranslation()
   const login = useAuthStore((state) => state.login)
 
   const handleSubmit = async (e) => {
@@ -29,12 +31,12 @@ function Login() {
   return (
     <div className="login-container">
       <div className="login-card">
-        <h1>INWINN 3D Door Designer</h1>
-        <h2>Login</h2>
+        <h1>{t('login.appName')}</h1>
+        <h2>{t('login.title')}</h2>
         {error && <div className="error-message">{error}</div>}
         <form onSubmit={handleSubmit}>
           <div className="form-group">
-            <label htmlFor="email">Email</label>
+            <label htmlFor="email">{t('login.email')}</label>
             <input
               type="email"
               id="email"
@@ -44,7 +46,7 @@ function Login() {
             />
           </div>
           <div className="form-group">
-            <label htmlFor="password">Password</label>
+            <label htmlFor="password">{t('login.password')}</label>
             <input
               type="password"
               id="password"
@@ -56,15 +58,15 @@ function Login() {
           {/* This is the new link we were missing! */}
         <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '1.5rem' }}>
           <Link to="/forgot-password" style={{ fontSize: '0.85rem', color: '#4f46e5', textDecoration: 'none', fontWeight: '500' }}>
-            Forgot Password?
+            {t('login.forgotPassword')}
           </Link>
         </div>
           <button type="submit" disabled={loading}>
-            {loading ? 'Logging in...' : 'Login'}
+            {loading ? t('login.submitting') : t('login.submit')}
           </button>
         </form>
         <p className="register-link">
-          Don't have an account? <Link to="/register">Register here</Link>
+          {t('login.noAccount')} <Link to="/register">{t('login.register')}</Link>
         </p>
       </div>
     </div>

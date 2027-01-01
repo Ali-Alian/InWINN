@@ -1,0 +1,13 @@
+{
+  "login": {
+    "appName": "طراح سه‌بعدی درب INWINN",
+    "title": "ورود",
+    "email": "ایمیل",
+    "password": "رمز عبور",
+    "forgotPassword": "رمز عبور را فراموش کرده‌اید؟",
+    "submit": "ورود",
+    "submitting": "در حال ورود...",
+    "noAccount": "حساب کاربری ندارید؟",
+    "register": "ثبت‌نام کنید"
+  }
+}

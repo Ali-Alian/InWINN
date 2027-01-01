@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import api from '../api/api'
 
@@ -8,12 +8,16 @@ function VerifyEmail() {
   const navigate = useNavigate()
   const [status, setStatus] = useState('Verifying your email...')
   const [isSuccess, setIsSuccess] = useState(false)
+  const sent = useRef(false)
 
   useEffect(() => {
     if (!token) {
       setStatus('Invalid or missing verification token.')
       return
     }
+    // The link works only once, and the local start runs this twice (React StrictMode)
+    if (sent.current) return
+    sent.current = true
 
     const verifyToken = async () => {
       try {

@@ -16,13 +16,15 @@
     "@react-three/drei": "^9.88.0",
     "three": "^0.158.0",
     "axios": "^1.6.2",
-    "zustand": "^4.4.7"
+    "zustand": "^4.4.7",
+    "i18next": "^26.7.2",
+    "react-i18next": "^17.1.13"
   },
   "devDependencies": {
     "@types/react": "^18.2.43",
     "@types/react-dom": "^18.2.17",
     "@vitejs/plugin-react": "^4.2.1",
-    "vite": "^5.0.8"
+    "vite": "^6.4.6"
   }
 }
 

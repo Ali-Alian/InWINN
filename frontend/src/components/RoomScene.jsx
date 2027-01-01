@@ -1,11 +1,11 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { Text3D, Center, Html, SpotLight, useTexture } from '@react-three/drei'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import ShowroomDoor from './ShowroomDoor'
+import { FLOOR_URLS, TOTAL_DESIGNS } from '../webAssets'
 
 // Door Positions
-const TOTAL_DESIGNS = 16
 const ARC_VISIBLE   = 5
 const ARC_RADIUS    = 5.5
 const ARC_SPREAD    = Math.PI * 0.5
@@ -32,31 +32,18 @@ function createWallTexture(color) {
 // ─── Room parts ───────────────────────────────────────
 
 function Floor() {
-  // Loading the real image files from your public folder
-  const [colorMap, normalMap, roughnessMap] = useTexture([
-    '/Wood049_2K-JPG_Color.jpg',
-    '/Wood049_2K-JPG_NormalGL.jpg',
-    '/Wood049_2K-JPG_Roughness.jpg'
-  ])
+  const maps = useTexture(FLOOR_URLS)
 
-  // Make the texture repeat across the floor
-  colorMap.wrapS = colorMap.wrapT = THREE.RepeatWrapping
-  normalMap.wrapS = normalMap.wrapT = THREE.RepeatWrapping
-  roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping
-  
-  // Controls the size of the wood planks
-  colorMap.repeat.set(6, 6)
-  normalMap.repeat.set(6, 6)
-  roughnessMap.repeat.set(6, 6)
+  // Repeat the wood planks across the floor
+  Object.values(maps).forEach((texture) => {
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping
+    texture.repeat.set(6, 6)
+  })
 
   return (
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
       <planeGeometry args={[18, 18]} />
-      <meshStandardMaterial 
-        map={colorMap} 
-        normalMap={normalMap} 
-        roughnessMap={roughnessMap} 
-      />
+      <meshStandardMaterial {...maps} />
     </mesh>
   )
 }
@@ -287,7 +274,7 @@ function WallBranding({ position, rotation }) {
       <Center>
         <group>
           <Text3D
-            font="https://raw.githubusercontent.com/mrdoob/three.js/master/examples/fonts/helvetiker_bold.typeface.json"
+            font="/fonts/helvetiker_bold.typeface.json"
             size={0.55} height={0.12} curveSegments={12}
             bevelEnabled bevelThickness={0.02} bevelSize={0.02} bevelSegments={5}
           >
@@ -295,7 +282,7 @@ function WallBranding({ position, rotation }) {
             <meshStandardMaterial map={gradientTexture} metalness={0.85} roughness={0.15} />
           </Text3D>
           <Text3D
-            font="https://raw.githubusercontent.com/mrdoob/three.js/master/examples/fonts/helvetiker_regular.typeface.json"
+            font="/fonts/helvetiker_regular.typeface.json"
             size={0.2} height={0.06} position={[0, -0.75, 0]}
           >
             UPVC, DOOR, WINDOW
@@ -360,11 +347,16 @@ function Stage() {
 function AnimatedDoorSlot({ targetPos, targetRotY, targetScale, children }) {
   const groupRef = useRef()
   const curr     = useRef({ pos: [...targetPos], rotY: targetRotY, scale: targetScale })
+  const invalidate = useThree((state) => state.invalidate)
+
+  // The view is drawn only on request, so ask for a first frame when the target changes
+  useEffect(() => invalidate())
 
   useFrame((_, delta) => {
     if (!groupRef.current) return
     const c = curr.current
-    const t = 1 - Math.pow(0.006, delta)
+    // After a pause the time since the last frame is long. Limit it, so the door slides instead of jumping.
+    const t = 1 - Math.pow(0.006, Math.min(delta, 0.05))
     c.pos[0] += (targetPos[0] - c.pos[0]) * t
     c.pos[1] += (targetPos[1] - c.pos[1]) * t
     c.pos[2] += (targetPos[2] - c.pos[2]) * t
@@ -373,6 +365,8 @@ function AnimatedDoorSlot({ targetPos, targetRotY, targetScale, children }) {
     groupRef.current.position.set(c.pos[0], c.pos[1], c.pos[2])
     groupRef.current.rotation.y = c.rotY
     groupRef.current.scale.setScalar(c.scale)
+    // and for the next frame until the door has arrived
+    if (Math.hypot(targetPos[0] - c.pos[0], targetPos[2] - c.pos[2], targetScale - c.scale) > 0.001) invalidate()
   })
 
   return <group ref={groupRef}>{children}</group>
@@ -451,7 +445,6 @@ function ArcGallery({ selectedDesignId, onSelect, project }) {
               designId={id}
               colorUrl={isCenter ? project?.door_color_url : null}
               frameColorUrl={isCenter ? project?.frame_color_url : null}
-              isCenter={isCenter}
             />
           </AnimatedDoorSlot>
         )

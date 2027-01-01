@@ -54,3 +54,6 @@ build/
 *.log
 
 important_info.txt
+
+# Screenshots of failed browser tests
+browser-tests/results/
