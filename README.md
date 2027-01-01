@@ -134,10 +134,14 @@ It needs Docker 25 or newer, at least 2 GB of memory, and the ports 80 and 443 f
 
 ### New version
 
-The website is away for a few seconds. The tables of the database are updated by themselves.
+The website is away for a few seconds, and the tables of the database are updated by themselves. These commands also bring the security updates for Python, Node, PostgreSQL and Caddy, so use them about once a month, even when nothing in the app has changed.
 
 ```bash
-git pull && docker compose up -d --build --wait && docker image prune -f
+git pull
+docker compose build --pull
+docker compose pull --ignore-buildable
+docker compose up -d --wait
+docker image prune -f
 ```
 
 ### Something does not work
