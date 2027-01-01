@@ -52,7 +52,7 @@ def test_customer_journey(capsys):
     # Choose a design and a color, and send three requests.
     designs = client.get("/api/designs/door", headers=customer).json()
     colors = client.get("/api/woods/", headers=customer).json()
-    assert [design["id"] for design in designs] == list(range(1, 17))
+    assert [design["id"] for design in designs] == list(range(1, 18))
     requests = [
         client.post("/api/projects/", headers=customer, json={
             "name": name, "door_design_id": designs[2]["id"], "wood_id": colors[1]["id"],

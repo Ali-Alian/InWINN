@@ -34,14 +34,48 @@ def test_original_material_is_hidden_but_not_deleted(customer, db):
 
 
 def test_clear_names_replace_only_the_old_ones(db):
+    color = Wood(name="Walnut", texture_url="/design/colors/Wood2.jpg")
+    db.add(color)
+    db.commit()
     command.downgrade(ALEMBIC, "0002")
-    assert [db.get(DoorDesign, 7).name, db.get(Wood, 2).name] == ["Design 7", "Light Oak"]
+    db.expire_all()
+    assert [db.get(DoorDesign, 7).name, color.name] == ["Design 7", "Light Oak"]
     db.get(DoorDesign, 8).name = "Our own name"  # given by InWinn
     db.commit()
     command.upgrade(ALEMBIC, "head")
     assert [db.get(DoorDesign, number).name for number in (7, 8)] == ["D7 Capsule", "Our own name"]
-    assert [db.get(Wood, number).name for number in (1, 2, 3, 5)] == ["Teak", "Walnut", "Oak", "Mahogany"]
+    assert color.name == "Walnut"
     db.get(DoorDesign, 8).name = "D8 Ribbon"
+    db.delete(color)
+    db.commit()
+
+
+def test_old_wood_photos_are_hidden_but_requests_keep_them(customer, db):
+    """The database of a website that already runs: old colors, 16 designs and a request."""
+    def offered():
+        return {wood["texture_url"]: wood["name"] for wood in customer.get("/api/woods/").json()}
+
+    fresh = offered()
+    command.downgrade(ALEMBIC, "0003")
+    # Requests of other tests use these colors, so they only get another address for a while
+    photos = {color.id: color.texture_url for color in db.query(Wood) if color.texture_url in fresh and color.texture_url.startswith("/")}
+    for number in photos:
+        db.get(Wood, number).texture_url = f"away-{number}"
+        db.get(Wood, number).is_active = False
+    db.delete(db.get(DoorDesign, 17))
+    old = Wood(name="Oak", texture_url="/design/colors/Wood3.jpg")
+    db.add(old)
+    db.commit()
+    request = customer.send_request(wood_id=old.id, door_color_url=old.texture_url)
+    command.upgrade(ALEMBIC, "head")
+    assert offered() == fresh
+    assert db.get(DoorDesign, 17).name == "D17 Inlay"
+    assert customer.get(f"/api/projects/{request['id']}").json() == request
+
+    db.query(Wood).filter(Wood.texture_url.in_(photos.values())).delete()
+    for number, photo in photos.items():
+        db.get(Wood, number).texture_url = photo
+        db.get(Wood, number).is_active = True
     db.commit()
 
 

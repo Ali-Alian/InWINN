@@ -10,7 +10,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { NodeIO } from '@gltf-transform/core'
 import { KHRONOS_EXTENSIONS } from '@gltf-transform/extensions'
-import { clearNodeTransform, draco, flatten, prune } from '@gltf-transform/functions'
+import { clearNodeTransform, draco, flatten, mergeDocuments, prune, unpartition } from '@gltf-transform/functions'
 import draco3d from 'draco3dgltf'
 import sharp from 'sharp'
 import { prepareShape } from './shape.mjs'
@@ -41,14 +41,27 @@ const io = new NodeIO().registerExtensions(KHRONOS_EXTENSIONS).registerDependenc
   'draco3d.decoder': await draco3d.createDecoderModule(),
 })
 const doors = await io.read(path.join(design, 'new_set.glb'))
+// The newer doors are one file each and bring their own frame and handle
+const withOwnPhoto = new Set()
+const more = path.join(design, 'doors')
+for (const file of fs.readdirSync(more).filter((file) => file.endsWith('.glb')).sort()) {
+  const door = await io.read(path.join(more, file))
+  door.getRoot().listNodes().forEach((node) => withOwnPhoto.add(node.getName()))
+  mergeDocuments(doors, door)
+}
+const [scene, ...others] = doors.getRoot().listScenes()
+for (const other of others) {
+  other.listChildren().forEach((node) => scene.addChild(node))
+  other.dispose()
+}
 doors.getRoot().listMaterials().forEach((material) => material.dispose())
-await doors.transform(flatten())
+await doors.transform(flatten(), unpartition())
 const shapes = {}
 for (const node of doors.getRoot().listNodes()) {
   if (!node.getMesh()) continue // a camera or a light, for example
   node.setMesh(node.getMesh().clone()) // Blender lets copies share one shape
   clearNodeTransform(node)
-  shapes[node.getName()] = prepareShape(node)
+  shapes[node.getName()] = prepareShape(node, withOwnPhoto.has(node.getName()))
 }
 await doors.transform(prune({ keepAttributes: true }), draco())
 manifest.doors = save('doors.glb', Buffer.from(await io.writeBinary(doors)))
@@ -63,7 +76,7 @@ for (const file of colors) {
   manifest.photos[file] = save(`${name}.webp`, await photo.clone().resize(1024, 2048).webp({ quality: 75 }).toBuffer())
   manifest.swatches[file] = save(`${name}-swatch.webp`, await photo.clone().resize(160, 100).webp({ quality: 80 }).toBuffer())
 }
-// Shown where no color is chosen, and in the catalog
+// Shown where no color is chosen
 const plainWood = await sharp(path.join(design, 'Wood058_2K-JPG_Color.jpg')).resize(1024, 2048).webp({ quality: 75 }).toBuffer()
 manifest.photos.default = save('default.webp', plainWood)
 
@@ -79,10 +92,11 @@ for (const name of ['walls', 'furniture', 'floor', 'floor-wood', 'around']) {
 manifest.strength = JSON.parse(fs.readFileSync(path.join(room, 'strength.json')))
 
 // A picture of every design for the catalog
+const catalogWood = path.join(design, 'colors/natural-oak.jpg')
 for (const name of Object.keys(shapes).filter((name) => /^d_\d+$/.test(name))) {
   const number = name.slice(2)
   manifest.doorLight[number] = save(`light-${number}.webp`, fs.readFileSync(path.join(design, `room/light-${name}.webp`)))
-  manifest.designs[number] = save(`design-${number}.webp`, await drawDoor(shapes, name, plainWood))
+  manifest.designs[number] = save(`design-${number}.webp`, await drawDoor(shapes, name, catalogWood))
 }
 
 fs.writeFileSync(path.join(root, 'frontend/src/webAssets.json'), JSON.stringify(manifest, null, 2) + '\n')

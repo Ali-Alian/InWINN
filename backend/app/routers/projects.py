@@ -23,7 +23,7 @@ async def create_project(project: ProjectCreate, current_user: User = Depends(ge
 
 @router.get("/", response_model=List[ProjectResponse])
 async def get_projects(current_user: User = Depends(get_current_active_user), db: Session = Depends(get_db)):
-    return db.query(Project).filter(Project.user_id == current_user.id).all()
+    return db.query(Project).filter(Project.user_id == current_user.id).order_by(Project.id).all()
 
 @router.get("/{project_id}", response_model=ProjectResponse)
 async def get_project(project_id: int, current_user: User = Depends(get_current_active_user), db: Session = Depends(get_db)):

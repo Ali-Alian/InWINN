@@ -5,16 +5,17 @@ import { useTexture } from '@react-three/drei'
 import { roomPictureUrl, STRENGTH } from '../webAssets'
 
 // Shows colors as they are, so a white door is white and a dark door is dark. Only very
-// bright places get softer. This is the "Neutral" curve of the Khronos group, made for products.
+// bright places get softer. This is the "Neutral" curve of the Khronos group, made for products,
+// with half of its contrast in the shadows, because that made dark wood too orange.
 THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(
   'vec3 CustomToneMapping( vec3 color ) { return color; }',
   `vec3 CustomToneMapping( vec3 color ) {
     color *= toneMappingExposure;
     float low = min( color.r, min( color.g, color.b ) );
-    color -= low < 0.08 ? low - 6.25 * low * low : 0.04;
+    color -= low < 0.04 ? low - 12.5 * low * low : 0.02;
     float peak = max( color.r, max( color.g, color.b ) );
-    if ( peak < 0.76 ) return color;
-    float soft = 1.0 - 0.0576 / ( peak - 0.52 );
+    if ( peak < 0.78 ) return color;
+    float soft = 1.0 - 0.0484 / ( peak - 0.56 );
     color *= soft / peak;
     return mix( vec3( soft ), color, 1.0 / ( 0.15 * ( peak - soft ) + 1.0 ) );
   }`,

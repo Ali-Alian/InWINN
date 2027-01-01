@@ -6,7 +6,8 @@ const DETAIL = 3            // drawn three times larger, then made smaller for s
 const W = WIDTH * DETAIL
 const SCALE = W / 95.6      // pixels per centimeter, the frame fills the picture
 const H = Math.round(212.3 * SCALE)
-const METAL = /hinges|handel/
+const METAL = /hinges|handel|lock/
+const BLACK = /^d\d+_(lines|handle)$/
 const LIGHT = [-0.5, 0.66, 0.56] // from the upper left, in front of the door
 
 const toLinear = (value) => (value / 255) ** 2.2
@@ -36,8 +37,12 @@ export async function drawDoor(shapes, design, woodPhoto) {
   const height = new Float32Array(W * H).fill(-26)   // nothing there: a dark gap
   const color = new Float32Array(W * H * 3)
 
+  // A design from a picture has its own frame and handle, such as d17_frame. The others share one.
+  const own = Object.keys(shapes).filter((name) => name.startsWith(`${design.replace('_', '')}_`))
+  const parts = [design, ...(own.length ? own : Object.keys(shapes).filter((name) => !/^d_?\d/.test(name)))]
+
   for (const [name, { positions, normals, photo }] of Object.entries(shapes)) {
-    if (/^d_\d+$/.test(name) && name !== design) continue
+    if (!parts.includes(name)) continue
     for (let t = 0; t < positions.length / 9; t++) {
       const corner = [0, 1, 2].map((v) => t * 9 + v * 3)
       const [x0, x1, x2] = corner.map((c) => (positions[c] + 0.39) * SCALE)
@@ -60,7 +65,9 @@ export async function drawDoor(shapes, design, woodPhoto) {
           const length = Math.hypot(...normal)
           const facing = (direction) => Math.max(0, normal.reduce((sum, n, i) => sum + n * direction[i], 0) / length)
           let rgb
-          if (METAL.test(name)) {
+          if (BLACK.test(name)) {
+            rgb = Array(3).fill(0.01 + 0.03 * facing(LIGHT))
+          } else if (METAL.test(name)) {
             rgb = Array(3).fill(0.12 + 0.55 * facing(LIGHT) ** 2 + 0.9 * facing([-0.22, 0.29, 0.93]) ** 40)
           } else {
             const mirrored = (value, size) => Math.floor((1 - Math.abs(1 - Math.abs(value % 2))) * (size - 1))

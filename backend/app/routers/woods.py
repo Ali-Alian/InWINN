@@ -13,7 +13,7 @@ async def get_woods(
     current_user = Depends(get_current_active_user),
     db: Session = Depends(get_db)
 ):
-    woods = db.query(Wood).filter(Wood.is_active == True).all()
+    woods = db.query(Wood).filter(Wood.is_active == True).order_by(Wood.texture_url.startswith("#"), Wood.id).all()  # wood first, then plain colors
     return woods
 
 @router.post("/", response_model=WoodResponse, status_code=status.HTTP_201_CREATED)

@@ -17,7 +17,7 @@ async def get_door_designs(
     current_user = Depends(get_current_active_user),
     db: Session = Depends(get_db)
 ):
-    designs = db.query(DoorDesign).filter(DoorDesign.is_active == True).all()
+    designs = db.query(DoorDesign).filter(DoorDesign.is_active == True).order_by(DoorDesign.id).all()
     return designs
 
 @router.post("/door", response_model=DoorDesignResponse)

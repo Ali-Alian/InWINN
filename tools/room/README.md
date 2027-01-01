@@ -18,6 +18,18 @@ The word at the end decides what happens:
 
 - `build.py look` saves one still picture as `tools/room/look.png`, to see a change after about a minute.
 - `build.py quick` calculates everything roughly, in about two minutes.
+- `build.py door 17` calculates only the light on door 17, in about a minute.
 - `build.py` calculates everything in full quality, in about half an hour.
 
-After `quick` or the full version, run the command in [tools/web-assets](../web-assets/README.md). It makes the files for the website out of the result.
+## Add a door that was made from a picture
+
+These doors are one file each, with their own frame, handle and lock. `add_door.py` makes such a file fit into the wall and saves it in `backend/design/doors/`:
+
+```bash
+~/inwinn-room/bin/python tools/room/add_door.py door_101.glb 17
+~/inwinn-room/bin/python tools/room/build.py door 17
+```
+
+The number is the number of the new design. The new design also needs a row with this number as its id in the table `door_designs`, see `backend/migrations/versions/0004_natural_wood.py`.
+
+After `quick`, `door` or the full version, run the command in [tools/web-assets](../web-assets/README.md). It makes the files for the website out of the result.

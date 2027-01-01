@@ -13,7 +13,7 @@ def test_statistics(admin, new_account):
     after = admin.get("/api/admin/stats").json()
     changed = {key: after[key] - before[key] for key in after if after[key] != before[key]}
     assert changed == {"total_users": 2, "active_users": 1, "total_projects": 1}
-    assert after["total_door_designs"] >= 16 and after["total_woods"] > 0
+    assert after["total_door_designs"] >= 17 and after["total_woods"] > 0
 
 
 # Requests

@@ -3,6 +3,7 @@
     python build.py          everything, about half an hour
     python build.py quick    rough light in a few minutes, to try something out
     python build.py look     only a still picture: look.png
+    python build.py door 17  only the light on design 17, in a minute or two
 
 It reads backend/design/new_set.glb and writes backend/design/room/. Afterwards run tools/web-assets,
 which makes the files for the website out of it. README.md shows the commands.
@@ -22,11 +23,12 @@ import textures
 
 DESIGN = Path(__file__).resolve().parents[2] / "backend/design"
 ROOM = DESIGN / "room"
-MODE = sys.argv[1] if len(sys.argv) > 1 else "full"
-SAMPLES = {"full": 64, "quick": 8, "look": 48}[MODE]
-SHRINK = {"full": 1, "quick": 2, "look": 1}[MODE]
+MODE = (sys.argv[1:] or ["full"])[0] if __name__ == "__main__" else "full"
+SAMPLES = {"full": 64, "door": 64, "quick": 8, "look": 48}[MODE]
+SHRINK = {"full": 1, "door": 1, "quick": 2, "look": 1}[MODE]
 GRAY = 0.4  # color of the floor and the door while their light is calculated
 WIDE, TOP = 0.956, 2.123  # outside measures of the door frame in meters
+STANDARD = ("frame", "frame_2")  # for all designs that do not bring their own frame
 METAL = ("top_hinges", "center_hinges", "bottom_hinges", "door_handel")
 SEEN = 0.8  # the website shows everything brighter than this as white, so the pictures need not go further
 strength = {}  # the light value that full white in a picture stands for
@@ -150,6 +152,76 @@ def photograph(folder, width, height):
     return pixels.reshape(height, width, 4)[::-1, :, :3]
 
 
+def is_metal(part):
+    return part in METAL or part.endswith(("_handle", "_lock"))
+
+
+def parts_of(design, door):
+    """A design from a picture has its own frame and handle, such as d17_frame. The others share one."""
+    own = [part for part in door if part.startswith(design.replace("_", "") + "_")]
+    return [design, *(own or (*STANDARD, *METAL))]
+
+
+def light_in_room(folder, groups, door, gray, floor_picture):
+    print("Room", flush=True)
+    everything = {"EMIT", "DIRECT", "INDIRECT", "DIFFUSE", "TRANSMISSION"}
+    unfold(groups["walls"], 0.004)
+    save("walls", light_picture("walls", [groups["walls"]], 2048, 2048, everything), SEEN, quality=95)
+    unfold(groups["furniture"], 0.002)
+    save("furniture", light_picture("furniture", [groups["furniture"]], 2048, 2048, everything), SEEN)
+    room_parts = groups["furniture"].data.uv_layers
+    room_parts.remove(room_parts["picture"])  # the painting is in the picture of light now
+    floor = groups["floor"]
+    floor.data.uv_layers.active = floor.data.uv_layers.new(name="light")
+    for loop in floor.data.loops:
+        place = floor.data.vertices[loop.vertex_index].co
+        floor.data.uv_layers["light"].data[loop.index].uv = (
+            (place.x - scene.LEFT) / (scene.RIGHT - scene.LEFT), (place.y + scene.BACK) / (scene.BACK - scene.WALL + 0.005))
+    floor.data.materials[0] = gray
+    save("floor", light_picture("floor", [floor], 1024, 680, everything) / GRAY, SEEN * 2, quality=95)
+    floor_picture.save(ROOM / "floor-wood.webp", quality=82, method=6)
+
+    # Curtains and leaves have thousands of small faces, so their light is stored in the corners
+    soft = groups["soft"]
+    soft.data.color_attributes.active_color = soft.data.color_attributes.new("light", "FLOAT_COLOR", "POINT")
+    bpy.context.scene.cycles.samples = SAMPLES * 4
+    only(soft)
+    bpy.ops.object.bake(type="COMBINED", pass_filter=everything, target="VERTEX_COLORS")
+    bpy.context.scene.cycles.samples = SAMPLES
+    light = np.empty(len(soft.data.vertices) * 4, dtype=np.float32)
+    soft.data.color_attributes["light"].data.foreach_get("color", light)
+    light = light.reshape(-1, 4)
+    light[:, :3] = (light[:, :3] / SEEN).clip(0, 1)
+    light[:, 3] = 1
+    soft.data.color_attributes["light"].data.foreach_set("color", light.ravel())
+    strength["soft"] = SEEN
+    export(list(groups.values()), ROOM / "room.glb", colors=True)
+
+    # What shiny parts of the door and the floor reflect: the whole room, seen from in front of the door
+    view = camera((0, 1.2, 0.6), (0, 1.2, 0), 50)
+    view.type, view.panorama_type = "PANO", "EQUIRECTANGULAR"
+    # three.js expects the right hand side of the room in the middle of the picture
+    save("around", np.roll(photograph(folder, 512, 256), -128, axis=1), most=8.0, quality=92)
+
+
+def light_on_doors(folder, door, designs, most=None):
+    print("Doors", flush=True)
+    # Straight from the front, so the website can lay the picture on the door without further measures.
+    # The metal parts are not in the picture, but their shadow is.
+    view = camera((0, TOP / 2, 2), (0, TOP / 2, 0), 50)
+    view.type, view.ortho_scale = "ORTHO", TOP
+    pictures = {}
+    for name in designs:
+        shown = parts_of(name, door)
+        for part, made in door.items():
+            made.hide_render, made.visible_camera = part not in shown, not is_metal(part)
+        pictures[name] = deepen(photograph(folder, 578 // SHRINK, 1280 // SHRINK) / GRAY)
+    most = most or round(float(max(np.percentile(light, 99.9) for light in pictures.values())), 4)
+    for name, light in pictures.items():
+        save(f"light-{name}", light, most)
+    return most
+
+
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     world = bpy.context.scene
@@ -163,12 +235,14 @@ def main():
         textures.painting().save(folder / "painting.png")
         groups = {name: finish(parts, name) for name, parts in scene.build(folder).items()}
         door = scene.load_door(DESIGN / "new_set.glb")
+        for file in sorted((DESIGN / "doors").glob("*.glb")):
+            door |= scene.load_door(file)
         gray, metal = plain_gray(), scene.material("metal", "#C0C0C0", 0.3, 1)
         designs = sorted((name for name in door if name.startswith("d_")), key=lambda name: int(name[2:]))
         for name, part in door.items():
             part.data.materials.clear()
-            part.data.materials.append(metal if name in METAL else gray)
-            part.hide_render = name in designs and name != "d_16"
+            part.data.materials.append(metal if is_metal(name) else gray)
+            part.hide_render = name not in parts_of("d_16", door)
         # The shading of design 6 is broken near the bottom in the original file
         only(door["d_6"])
         bpy.ops.mesh.customdata_custom_splitnormals_clear()
@@ -181,63 +255,14 @@ def main():
             bpy.ops.render.render(write_still=True)
             return
 
-        print("Room", flush=True)
-        everything = {"EMIT", "DIRECT", "INDIRECT", "DIFFUSE", "TRANSMISSION"}
-        unfold(groups["walls"], 0.004)
-        save("walls", light_picture("walls", [groups["walls"]], 2048, 2048, everything), SEEN, quality=95)
-        unfold(groups["furniture"], 0.002)
-        save("furniture", light_picture("furniture", [groups["furniture"]], 2048, 2048, everything), SEEN)
-        room_parts = groups["furniture"].data.uv_layers
-        room_parts.remove(room_parts["picture"])  # the painting is in the picture of light now
-        floor = groups["floor"]
-        floor.data.uv_layers.active = floor.data.uv_layers.new(name="light")
-        for loop in floor.data.loops:
-            place = floor.data.vertices[loop.vertex_index].co
-            floor.data.uv_layers["light"].data[loop.index].uv = (
-                (place.x - scene.LEFT) / (scene.RIGHT - scene.LEFT), (place.y + scene.BACK) / (scene.BACK - scene.WALL + 0.005))
-        floor.data.materials[0] = gray
-        save("floor", light_picture("floor", [floor], 1024, 680, everything) / GRAY, SEEN * 2, quality=95)
-        floor_picture.save(ROOM / "floor-wood.webp", quality=82, method=6)
-
-        # Curtains and leaves have thousands of small faces, so their light is stored in the corners
-        soft = groups["soft"]
-        soft.data.color_attributes.active_color = soft.data.color_attributes.new("light", "FLOAT_COLOR", "POINT")
-        world.cycles.samples = SAMPLES * 4
-        only(soft)
-        bpy.ops.object.bake(type="COMBINED", pass_filter=everything, target="VERTEX_COLORS")
-        world.cycles.samples = SAMPLES
-        light = np.empty(len(soft.data.vertices) * 4, dtype=np.float32)
-        soft.data.color_attributes["light"].data.foreach_get("color", light)
-        light = light.reshape(-1, 4)
-        light[:, :3] = (light[:, :3] / SEEN).clip(0, 1)
-        light[:, 3] = 1
-        soft.data.color_attributes["light"].data.foreach_set("color", light.ravel())
-        strength["soft"] = SEEN
-        export(list(groups.values()), ROOM / "room.glb", colors=True)
-
-        # What shiny parts of the door and the floor reflect: the whole room, seen from in front of the door
-        view = camera((0, 1.2, 0.6), (0, 1.2, 0), 50)
-        view.type, view.panorama_type = "PANO", "EQUIRECTANGULAR"
-        # three.js expects the right hand side of the room in the middle of the picture
-        save("around", np.roll(photograph(folder, 512, 256), -128, axis=1), most=8.0, quality=92)
-
-        print("Doors", flush=True)
-        # Straight from the front, so the website can lay the picture on the door without further measures.
-        # The metal parts are not in the picture, but their shadow is.
-        for name, part in door.items():
-            part.hide_render, part.visible_camera = name in designs, name not in METAL
-        view = camera((0, TOP / 2, 2), (0, TOP / 2, 0), 50)
-        view.type, view.ortho_scale = "ORTHO", TOP
-        pictures = {}
-        for name in designs:
-            door[name].hide_render = False
-            pictures[name] = deepen(photograph(folder, 578 // SHRINK, 1280 // SHRINK) / GRAY)
-            door[name].hide_render = True
-        strength["doors"] = most = round(float(max(np.percentile(light, 99.9) for light in pictures.values())), 4)
-        print("  average light on the door", np.mean([light.mean() for light in pictures.values()]), flush=True)
-        for name, light in pictures.items():
-            save(f"light-{name}", light, most)
+        if MODE == "door":
+            before = json.loads((ROOM / "strength.json").read_text())
+            light_on_doors(folder, door, [f"d_{number}" for number in sys.argv[2:]], before["doors"])
+            return
+        light_in_room(folder, groups, door, gray, floor_picture)
+        strength["doors"] = light_on_doors(folder, door, designs)
         (ROOM / "strength.json").write_text(json.dumps({key: strength[key] for key in ("walls", "furniture", "floor", "soft", "around", "doors")}, indent=2) + "\n")
 
 
-main()
+if __name__ == "__main__":
+    main()

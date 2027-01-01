@@ -107,7 +107,7 @@ def test_every_choice_arrives_at_inwinn(page, customer, designer, dialogs):
 
 def test_the_list_of_designs(page, designer):
     designer()
-    for number in range(1, 17):
+    for number in range(1, 18):
         choose_design(page, number)
         expect(chosen(page, "Design")).to_have_count(1)
         expect(chosen(page, "Design")).to_contain_text(f"D{number} ")
@@ -287,10 +287,10 @@ def test_the_door_changes_with_every_choice(page, customer, designer):
 def test_every_design_gives_another_picture(page, designer):
     designer()
     pictures = []
-    for number in range(1, 17):
+    for number in range(1, 18):
         choose_design(page, number)
         pictures.append(picture(page))
-    for one in range(16):
+    for one in range(17):
         for two in range(one):
             assert difference(pictures[one], pictures[two]) > 0.1, f"Design {one + 1} looks like design {two + 1}"
 

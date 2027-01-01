@@ -18,7 +18,9 @@ It takes about a minute. Then commit `backend/design/web` and `frontend/src/webA
 
 ## Add a door
 
-1. Add the door to `backend/design/new_set.glb`, in the same place and size as the other doors, and call it `d_17`.
+For a door that was made from a picture and has its own frame, see [tools/room](../room/README.md). For all others:
+
+1. Add the door to `backend/design/new_set.glb`, in the same place and size as the other doors, and call it `d_18`.
 2. Calculate its light with [tools/room](../room/README.md), then run the command above.
 3. Add the design to the database: open http://localhost:8000/docs, log in as admin and send `{"name": "D17 Name"}` with `POST /api/designs/door`.
 
