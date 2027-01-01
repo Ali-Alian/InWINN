@@ -6,7 +6,7 @@ Customers log in, choose a door design and color, see the door in a 3D room and 
 - `frontend/`: React and three.js
 - `docker-compose.dev.yml`: the whole app on your own computer
 - `test.sh` and `docker-compose.test.yml`: all automated tests
-- `docker-compose.yml` and `Caddyfile`: the live server only
+- `docker-compose.yml`, `Caddyfile` and `.env.example`: the live server only
 
 ## Start the app
 
@@ -25,15 +25,6 @@ No emails are sent. They are printed in the terminal. New accounts can log in ri
 
 Most commands below need the app to be running. Use a second terminal.
 
-## Settings of the live server
-
-They are in `backend/.env` on the server, never in this repository. `backend/app/config.py` lists all of them. These two are easy to miss:
-
-- `REQUESTS_EMAIL`: the address of InWinn that gets an email for every new request. Without it, no such email is sent.
-- `FRONTEND_URL`: the address of the website. It is used for the links in emails, and only this website may use the API. Other websites can be added with `ALLOWED_ORIGINS`.
-
-People stay logged in for 7 days (`LOGIN_DAYS`). The old setting `ACCESS_TOKEN_EXPIRE_MINUTES` is no longer used.
-
 ## Make an admin account
 
 ```bash
@@ -45,6 +36,7 @@ docker compose -f docker-compose.dev.yml exec backend python scripts/create_admi
 - `frontend/src/locales/`: every text on the screen, in `en.json`, `ar.json` and `fa.json`. All three files need the same entries.
 - `backend/app/locales/`: emails, error messages and the PDF. The English sentence is in the code, and `ar.json` and `fa.json` translate it.
 - The names of designs and colors are in the database, one column for each language.
+- `frontend/src/legal/`: the terms and the privacy policy, one file for each language. The official details of InWinn are in `company.json` there.
 - `frontend/src/theme.css`: all colors of the website in one place.
 
 ## Run the tests
@@ -57,8 +49,9 @@ One command tests the whole app. It needs Docker Desktop, but the app does not h
 
 - `backend/tests/` checks every address of the API: accounts, requests, the admin panel, the catalog, the PDF, emails and the database.
 - `browser-tests/` opens the finished website in a real browser and clicks through every page, also at phone size. It compares pictures of the 3D view to see that the door really changes.
+- `./test.sh` also starts everything as on the live server, with made-up settings, and `backend/tests/live_setup.py` visits the website there.
 
-The last line says "All tests passed." or which part failed. For a failed browser test there is a screenshot in `browser-tests/results/`. To test only one part, use `./test.sh backend-tests` or `./test.sh browser-tests`.
+The last line says "All tests passed." or which part failed. For a failed browser test there is a screenshot in `browser-tests/results/`. To test only one part, use `./test.sh backend-tests`, `./test.sh browser-tests` or `./test.sh live-setup`.
 
 The tests have their own database and no internet, so they never touch your local requests and never send an email. GitHub runs the same command after every push and shows the result on the "Actions" page.
 
@@ -99,4 +92,81 @@ The room behind the door is built in Blender by a Python script: [tools/room](to
 
 The text is in `frontend/src/locales/`, in one file per language: `en.json`, `ar.json` and `fa.json`. `Login.jsx` and `Designer.jsx` show how a page uses it.
 
-There is no language menu yet. To see the login page and the designer in Arabic, open the browser console, type `localStorage.language = 'ar'`, press Enter and refresh the page. Use `'fa'` for Persian and `'en'` to go back.
+## The live server
+
+It needs Docker 25 or newer, at least 2 GB of memory, and the ports 80 and 443 for itself. The address in `.env` must already lead to it (an A record with its IP address), because the certificate for https is made during the first start.
+
+### First start
+
+1. Get the code:
+
+   ```bash
+   git clone https://github.com/Ali-Alian/InWINN.git && cd InWINN
+   ```
+
+2. Make the settings. This fills in two random passwords. Enter the rest yourself, `.env.example` explains each line.
+
+   ```bash
+   sed "s/^DB_PASSWORD=/&$(openssl rand -hex 24)/; s/^SECRET_KEY=/&$(openssl rand -hex 32)/" .env.example > .env
+   chmod 600 .env
+   nano .env
+   ```
+
+   All other settings are in `backend/app/config.py`. To change one of them on the live server, add it to `docker-compose.yml`.
+
+3. Start everything. This takes a few minutes and fills the catalog of a new database by itself.
+
+   ```bash
+   docker compose up -d --build --wait
+   ```
+
+4. Make the admin account of InWinn:
+
+   ```bash
+   docker compose exec backend python scripts/create_admin.py
+   ```
+
+5. Open the website and register with a real email address. If no email arrives, this shows why:
+
+   ```bash
+   docker compose logs backend | grep "Email failed"
+   ```
+
+### New version
+
+The website is away for a few seconds. The tables of the database are updated by themselves.
+
+```bash
+git pull && docker compose up -d --build --wait && docker image prune -f
+```
+
+### Something does not work
+
+```bash
+docker compose ps -a
+docker compose logs --tail 50 backend
+```
+
+### Backups
+
+Every day the whole database is saved in the folder `backups`, in one file for each day of the week. Copy one to another computer from time to time, because they are lost together with the server.
+
+This puts a backup back. Everything that came later is gone.
+
+```bash
+docker compose stop backend
+docker compose exec -T db pg_restore -U postgres -d door_designer --clean --if-exists --single-transaction < backups/Friday.dump
+docker compose up -d --wait
+```
+
+To move to a new server, make the first start there and then put the backup back in the same way.
+
+### New password for the database
+
+A database keeps its old password when `DB_PASSWORD` in `.env` changes. This is also needed once for a database from before `.env` existed.
+
+```bash
+docker compose up -d --wait db
+docker compose exec db sh -c "psql -U postgres -c \"ALTER USER postgres PASSWORD '\$POSTGRES_PASSWORD'\""
+docker compose up -d --build --wait
+```

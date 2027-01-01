@@ -83,7 +83,8 @@ services:
       - -c
       - |
         while true; do
-          pg_dump -h db -U postgres -Fc -f /backups/unfinished door_designer && mv /backups/unfinished "/backups/$$(date +%A).dump"
+          until pg_dump -h db -U postgres -Fc -f /backups/unfinished door_designer; do sleep 1m; done
+          mv /backups/unfinished "/backups/$$(date +%A).dump"
           sleep 1d
         done
     healthcheck:

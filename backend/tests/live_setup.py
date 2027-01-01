@@ -3,6 +3,7 @@ import json
 import re
 import ssl
 import urllib.request
+from urllib.error import URLError
 
 from sqlalchemy import create_engine, make_url
 from sqlalchemy.exc import OperationalError
@@ -15,8 +16,8 @@ WEBSITE = settings.FRONTEND_URL
 any_certificate = ssl._create_unverified_context()  # only a real address gets a real certificate
 
 
-def visit(address, **headers):
-    return urllib.request.urlopen(urllib.request.Request(address, headers=headers), context=any_certificate, timeout=10)
+def visit(address, data=None, **headers):
+    return urllib.request.urlopen(urllib.request.Request(address, data, headers), context=any_certificate, timeout=10)
 
 
 # The website opens on every address, and http leads to https
@@ -34,6 +35,14 @@ for address in (script, f"{WEBSITE}/api/openapi.json"):
 assert "immutable" in visit(script).headers["Cache-Control"]
 assert f"{WEBSITE}/api" in visit(script).read().decode()
 assert json.load(visit(f"{WEBSITE}/api/")) == {"message": "Door Designer API is running"}
+
+# Nobody can fill the memory of the server with one huge message
+try:
+    visit(f"{WEBSITE}/api/api/auth/login", data=bytes(2_000_000))
+except URLError as error:  # sometimes the connection is cut before the answer arrives
+    assert getattr(error, "code", 413) == 413
+else:
+    raise AssertionError("The server takes messages of any size")
 
 # A new database has the catalog, and does not open with the password from before the launch
 with SessionLocal() as db:
