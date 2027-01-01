@@ -5,6 +5,7 @@ Customers log in, choose a door design and color, see the door in a 3D room and 
 - `backend/`: FastAPI and PostgreSQL
 - `frontend/`: React and three.js
 - `docker-compose.dev.yml`: the whole app on your own computer
+- `test.sh` and `docker-compose.test.yml`: all automated tests
 - `docker-compose.yml` and `Caddyfile`: the live server only
 
 ## Start the app
@@ -22,7 +23,7 @@ The first start takes a few minutes. After that, changes in the code show up by 
 
 No emails are sent. They are printed in the terminal. New accounts can log in right away, because `docker-compose.dev.yml` switches the email confirmation off (`EMAIL_VERIFICATION`).
 
-The commands below need the app to be running. Use a second terminal.
+Most commands below need the app to be running. Use a second terminal.
 
 ## Make an admin account
 
@@ -30,9 +31,24 @@ The commands below need the app to be running. Use a second terminal.
 docker compose -f docker-compose.dev.yml exec backend python scripts/create_admin.py
 ```
 
-## Run the test
+## Run the tests
 
-It plays the full customer journey in its own database, so your local requests stay as they are.
+One command tests the whole app. It needs Docker Desktop, but the app does not have to be running:
+
+```bash
+./test.sh
+```
+
+- `backend/tests/` checks every address of the API: accounts, requests, the admin panel, the catalog, the PDF, emails and the database.
+- `browser-tests/` opens the finished website in a real browser and clicks through every page, also at phone size. It compares pictures of the 3D view to see that the door really changes.
+
+The last line says "All tests passed." or which part failed. For a failed browser test there is a screenshot in `browser-tests/results/`. To test only one part, use `./test.sh backend-tests` or `./test.sh browser-tests`.
+
+The tests have their own database and no internet, so they never touch your local requests and never send an email. GitHub runs the same command after every push and shows the result on the "Actions" page.
+
+`xfailed` in the result counts the known bugs that are not fixed yet. Each one has a test marked with `@known_bug`. After you fix the bug, its test reports `XPASS(strict)`: delete the `@known_bug` line, and from then on the test makes sure that the bug stays away.
+
+While the app is running, this is the fastest way to test the backend:
 
 ```bash
 docker compose -f docker-compose.dev.yml exec backend pytest
