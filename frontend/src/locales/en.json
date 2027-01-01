@@ -8,7 +8,10 @@
     "submit": "Login",
     "submitting": "Logging in...",
     "noAccount": "Don't have an account?",
-    "register": "Register here"
+    "register": "Register here",
+    "sendEmailAgain": "Send the email again",
+    "emailSent": "We have sent the email again. Please check your inbox and your spam folder.",
+    "emailFailed": "The email could not be sent. Please try again."
   },
   "designer": {
     "back": "Back to Dashboard",
@@ -17,8 +20,8 @@
     "loadingRoom": "Preparing the room",
     "sceneError": "The 3D room could not be shown. Please refresh the page.",
     "loadError": "Could not load design data. Returning to dashboard.",
-    "saved": "Project saved successfully! Redirecting to dashboard...",
-    "updated": "Project updated successfully!",
+    "saved": "Request sent successfully! Redirecting to dashboard...",
+    "updated": "Request updated successfully!",
     "design": "Design",
     "doorColor": "Door color",
     "frameColor": "Frame color",

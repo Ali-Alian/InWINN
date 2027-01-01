@@ -6,7 +6,6 @@ from pathlib import Path
 import pytest
 
 from app.models import DoorDesign, FrameDesign, Model3D, Wood
-from helpers import known_bug
 
 CATALOG = [
     ("/api/woods/", Wood, {"name": "Test color", "texture_url": "#123456"}),
@@ -43,12 +42,19 @@ def test_delete_a_color(admin, customer):
     assert admin.delete(f"/api/woods/{color['id']}").status_code == 404
 
 
-@known_bug("deleting a color that is in use crashes the server")
 def test_delete_a_color_in_use(admin, customer, db):
     color = admin.post("/api/woods/", json={"name": "Used color", "texture_url": "#ABCDEF"}).json()
-    request = customer.send_request(wood_id=color["id"])
-    assert admin.delete(f"/api/woods/{color['id']}").status_code < 500
-    assert customer.get(f"/api/projects/{request['id']}").json()["door_color_url"] == request["door_color_url"]
+    request = customer.send_request(door_color_url="#ABCDEF")
+    assert request["wood_id"] == color["id"]
+    assert admin.delete(f"/api/woods/{color['id']}").status_code == 204
+    assert customer.get(f"/api/projects/{request['id']}").json() == request
+    [listed] = [item for item in admin.get("/api/admin/projects").json()["items"] if item["id"] == request["id"]]
+    assert listed["door_color_name"] == "Used color (#ABCDEF)"
+
+
+@pytest.mark.parametrize("color", ["red", "#12345", "https://example.com/wood.jpg", ""])
+def test_a_color_is_a_code_or_one_of_our_photos(admin, color):
+    assert admin.post("/api/woods/", json={"name": "Wrong", "texture_url": color}).status_code == 422
 
 
 def test_all_17_designs_are_in_the_catalog(customer):

@@ -9,7 +9,6 @@ from PIL import Image, ImageChops
 from playwright.sync_api import expect
 
 from conftest import API
-from helpers import known_bug
 
 WEB_ASSETS = Path(__file__).parent.parent / "frontend/src/webAssets.json"
 
@@ -94,7 +93,7 @@ def test_every_choice_arrives_at_inwinn(page, customer, designer, dialogs):
     page.locator(".popup-container").get_by_role("button", name="Send Request").click()
     expect(page).to_have_url("/dashboard")
     expect(page.get_by_role("heading", name="برج دبي")).to_be_visible()
-    assert dialogs == ["Project saved successfully! Redirecting to dashboard..."]
+    assert dialogs == ["Request sent successfully! Redirecting to dashboard..."]
 
     [request] = customer.requests()
     expected = {
@@ -133,10 +132,18 @@ def test_a_new_request_starts_with_the_standard_size(page, customer, designer):
 
 
 def test_an_old_size_stays_until_somebody_changes_it(page, customer, designer):
-    designer(customer.send_request(door_width=1.5, door_height=2.2))
+    request = customer.send_request(door_height=2.2)
+    saved = []
+
+    def answer(route):  # new requests can't have such a size, so the page only believes that this one has it
+        if route.request.method == "PUT":
+            saved.append(route.request.post_data_json)
+        route.fulfill(json={**request, "door_width": 1.5})
+    page.route(f"{API}/api/projects/{request['id']}", answer)
+    designer(request)
     save(page, "Save Changes")
     expect(page).to_have_url("/dashboard")
-    assert [customer.requests()[0][name] for name in ("door_width", "door_height")] == [1.5, 2.2]
+    assert (saved[0]["door_width"], saved[0]["door_height"]) == (1.5, 2.2)
 
 
 @pytest.mark.parametrize("field, text", [
@@ -180,7 +187,6 @@ def test_an_empty_name_becomes_the_company_name(page, customer, designer):
     assert customer.requests()[0]["name"] == "Doors & Co Door Design"
 
 
-@known_bug("every new request starts with the name \"New Door Design\"")
 def test_the_name_starts_empty(page, designer):
     designer()
     open_form(page)
@@ -197,18 +203,26 @@ def test_edit_a_request(page, customer, designer, dialogs):
     choose_design(page, 6)
     save(page, "Save Changes", name="Hotel 2")
     expect(page).to_have_url("/dashboard")
-    assert dialogs == ["Project updated successfully!"]
+    assert dialogs == ["Request updated successfully!"]
     [edited] = customer.requests()
     assert (edited["id"], edited["name"], edited["door_design_id"]) == (request["id"], "Hotel 2", 6)
     assert edited["door_color_url"] == plain["texture_url"]
 
 
-@known_bug("editing a request opens an empty form, with quantity 1 and pickup")
 def test_the_form_shows_the_saved_values(page, customer, designer):
     designer(customer.send_request(quantity=8, delivery_method="delivery", delivery_address="1 Test Street"))
     open_form(page)
     for name, text in [("company_name", "Doors & Co"), ("quantity", "8"), ("delivery_address", "1 Test Street")]:
         expect(page.locator(f".popup-container [name={name}]")).to_have_value(text, timeout=3000)
+
+
+def test_a_new_request_starts_with_the_profile(page, customer, designer):
+    customer.api("PUT", "/auth/me", full_name="Ali", phone_number="+98 912", company_name="Builders", default_delivery_address="2 Street")
+    designer()
+    open_form(page)
+    page.get_by_label("Delivery", exact=True).check()
+    for name, text in [("company_name", "Builders"), ("client_full_name", "Ali"), ("client_phone", "+98 912"), ("delivery_address", "2 Street")]:
+        expect(page.locator(f".popup-container [name={name}]")).to_have_value(text)
 
 
 def test_a_request_of_somebody_else_does_not_open(page, customer, admin, log_in, dialogs, problems):
@@ -220,14 +234,14 @@ def test_a_request_of_somebody_else_does_not_open(page, customer, admin, log_in,
     problems.clear()
 
 
-def test_a_failed_save_keeps_the_form_open(page, customer, designer, dialogs, problems):
+def test_a_failed_save_keeps_the_form_open(page, customer, designer, problems):
     designer()
     for _ in range(10):
         customer.send_request()  # in another window, so this one does not know that the account is full
     save(page)
     expect(page.locator(".popup-container").get_by_role("button", name="Send Request")).to_be_enabled()
     expect(page.locator(".popup-container [name=company_name]")).to_have_value("Doors & Co")
-    assert dialogs == ["Failed to save project: Maximum 10 projects allowed per user."]
+    expect(page.get_by_text("Maximum 10 requests allowed per account.")).to_be_visible()
     problems.clear()
 
 

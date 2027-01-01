@@ -1,17 +1,17 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../store/authStore'
-import api from '../api/api'
+import api, { download } from '../api/api'
+import { inCentimeters } from '../doorSizes'
 import './Dashboard.css'
 
 function Dashboard() {
   const [projects, setProjects] = useState([])
   const [loading, setLoading] = useState(true)
   const navigate = useNavigate()
-  const { user, logout, fetchUser } = useAuthStore()
+  const { user, logout } = useAuthStore()
 
   useEffect(() => {
-    fetchUser()
     loadProjects()
   }, [])
 
@@ -33,7 +33,7 @@ function Dashboard() {
 
   const handleNewProject = () => {
     if (projects.length >= 10) {
-      alert('You have reached the maximum of 10 projects. Please delete old projects to create new ones.')
+      alert('You have reached the maximum of 10 requests. Please delete an old request to send a new one.')
       return
     }
     navigate('/designer')
@@ -41,7 +41,7 @@ function Dashboard() {
 
   const handleOpenProject = (project) => {
     if (project.status !== 'pending') {
-      alert(`This project is ${project.status}. Only pending projects can be edited.`)
+      alert(`This request is ${project.status}. Only pending requests can be edited.`)
       return
     }
     navigate(`/designer?project=${project.id}`)
@@ -49,43 +49,32 @@ function Dashboard() {
 
   const handleDeleteProject = async (projectId, e) => {
     e.stopPropagation()
-    if (!confirm('Are you sure you want to delete this project permanently?')) return
+    if (!confirm('Are you sure you want to delete this request permanently?')) return
     try {
       await api.delete(`/api/projects/${projectId}`)
       loadProjects()
     } catch (error) {
-      alert('Failed to delete project: ' + (error.response?.data?.detail || error.message))
+      alert('Failed to delete the request: ' + (error.response?.data?.detail || error.message))
     }
   }
 
   const handleCancelProject = async (projectId, e) => {
     e.stopPropagation()
-    if (!confirm('Are you sure you want to cancel this order?')) return
+    if (!confirm('Are you sure you want to cancel this request?')) return
     try {
       await api.patch(`/api/projects/${projectId}/cancel`)
       loadProjects()
     } catch (error) {
-      alert('Failed to cancel order.')
+      alert('Failed to cancel the request: ' + (error.response?.data?.detail || error.message))
     }
   }
 
   const handleDownloadPDF = async (projectId, e) => {
     e.stopPropagation()
     try {
-      const response = await api.get(`/api/export/${projectId}/pdf`, {
-        responseType: 'blob'
-      });
-      const url = window.URL.createObjectURL(new Blob([response.data]));
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', `work_order_${projectId}.pdf`);
-      document.body.appendChild(link);
-      link.click();
-      link.parentNode.removeChild(link);
-      window.URL.revokeObjectURL(url);
+      await download(`/api/export/${projectId}/pdf`, `work_order_${projectId}.pdf`)
     } catch (error) {
-      console.error('Failed to download PDF:', error);
-      alert('Failed to download PDF. Make sure you have popup blockers disabled for this site.');
+      alert('Failed to download the PDF. Please try again.')
     }
   }
 
@@ -110,19 +99,19 @@ function Dashboard() {
             <button onClick={() => navigate('/admin')} className="btn-secondary">Admin Panel</button>
           )}
           <button onClick={() => navigate('/settings')} className="btn-secondary">Settings</button>
-          <button onClick={handleNewProject} className="btn-primary">New Project ({projects.length}/10)</button>
+          <button onClick={handleNewProject} className="btn-primary">New Request ({projects.length}/10)</button>
           <button onClick={handleLogout} className="btn-secondary">Logout</button>
         </div>
       </header>
       
       <main className="dashboard-content">
-        <h2>My Projects</h2>
+        <h2>My Requests</h2>
         {loading ? (
-          <div className="loading">Loading projects...</div>
+          <div className="loading">Loading requests...</div>
         ) : projects.length === 0 ? (
           <div className="empty-state">
-            <p>No projects yet. Create your first door design!</p>
-            <button onClick={handleNewProject} className="btn-primary">Create Project</button>
+            <p>No requests yet. Create your first door design!</p>
+            <button onClick={handleNewProject} className="btn-primary">Create Request</button>
           </div>
         ) : (
           <div className="projects-grid">
@@ -142,12 +131,12 @@ function Dashboard() {
                 <div className="project-details">
                   {project.company_name && <div className="detail-row"><strong>Company:</strong> {project.company_name}</div>}
                   {project.client_full_name && <div className="detail-row"><strong>Client:</strong> {project.client_full_name}</div>}
-                  <div className="detail-row"><strong>Size:</strong> {project.door_width}m × {project.door_height}m × {project.door_thickness}m</div>
+                  <div className="detail-row"><strong>Size:</strong> {[project.door_width, project.door_height, project.door_thickness].map(inCentimeters).join(' × ')}</div>
                 </div>
 
                 {project.rejection_reason && (
                   <div className="rejection-reason">
-                    <strong>Admin Comment:</strong> {project.rejection_reason}
+                    <strong>{project.status === 'rejected' ? 'Reason:' : 'Comment from InWinn:'}</strong> {project.rejection_reason}
                   </div>
                 )}
 
@@ -160,12 +149,14 @@ function Dashboard() {
                     </button>
                     {project.status === 'pending' && (
                       <button onClick={(e) => handleCancelProject(project.id, e)} className="btn-secondary" style={{ padding: '4px 8px', fontSize: '0.8rem' }}>
-                        Cancel Order
+                        Cancel Request
                       </button>
                     )}
-                    <button onClick={(e) => handleDeleteProject(project.id, e)} className="btn-delete-small">
-                      Delete
-                    </button>
+                    {project.status !== 'approved' && (
+                      <button onClick={(e) => handleDeleteProject(project.id, e)} className="btn-delete-small">
+                        Delete
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>

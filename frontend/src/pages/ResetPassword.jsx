@@ -36,8 +36,9 @@ function ResetPassword() {
     <div className="auth-container">
       <form onSubmit={handleSubmit} className="auth-form">
         <h2>Enter New Password</h2>
+        <p style={{ marginBottom: '1rem' }}>At least 8 characters</p>
         <div className="form-group">
-          <input type="password" placeholder="New Password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required />
+          <input type="password" placeholder="New Password" minLength="8" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required />
         </div>
         <div className="form-group">
           <input type="password" placeholder="Confirm Password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required />

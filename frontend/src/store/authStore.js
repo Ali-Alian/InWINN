@@ -4,7 +4,7 @@ import axios from 'axios'
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 
 const authStore = create((set) => ({
-  user: null,
+  user: null, // not known yet after a refresh, see App.jsx
   token: localStorage.getItem('token'),
   isAuthenticated: !!localStorage.getItem('token'),
 
@@ -33,7 +33,8 @@ const authStore = create((set) => ({
       set({ token: access_token, user: userResponse.data, isAuthenticated: true })
       return { success: true }
     } catch (error) {
-      return { success: false, error: error.response?.data?.detail || 'Login failed' }
+      const unverified = error.response?.status === 403
+      return { success: false, unverified, error: error.response?.data?.detail || 'Login failed' }
     }
   },
 
@@ -64,8 +65,11 @@ const authStore = create((set) => ({
       })
       set({ user: response.data })
     } catch (error) {
-      localStorage.removeItem('token')
-      set({ token: null, user: null, isAuthenticated: false })
+      // Only an answer of the server ends the login, not a lost connection
+      if (error.response?.status >= 400 && error.response.status < 500) {
+        localStorage.removeItem('token')
+        set({ token: null, user: null, isAuthenticated: false })
+      }
     }
   },
 }))
@@ -80,6 +84,3 @@ axios.interceptors.request.use((config) => {
 })
 
 export const useAuthStore = authStore
-
-
-

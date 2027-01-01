@@ -5,7 +5,7 @@ class Settings(BaseSettings):
     DATABASE_URL: str
     SECRET_KEY: str
     ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
+    LOGIN_DAYS: int = 7  # after that, people log in again
     ASSETS_DIR: str = "./assets"
     ALLOWED_ORIGINS: str = "http://localhost:3000,http://localhost:5173"
     
@@ -15,11 +15,14 @@ class Settings(BaseSettings):
     SMTP_EMAIL: str = "test@example.com"
     SMTP_PASSWORD: str = "password"
     
+    REQUESTS_EMAIL: str = ""  # InWinn's address for news about requests. Empty: no such emails
+
     FRONTEND_URL: str = "http://localhost:5173"
     EMAIL_VERIFICATION: bool = True  # False: log in without opening the link in the email first
     @property
     def ALLOWED_ORIGINS_LIST(self) -> List[str]:
-        return [origin.strip() for origin in self.ALLOWED_ORIGINS.split(",")]
+        """The websites that may use the API. Our own website is always one of them."""
+        return [origin.strip().rstrip("/") for origin in [*self.ALLOWED_ORIGINS.split(","), self.FRONTEND_URL] if origin.strip()]
     
     class Config:
         env_file = ".env"

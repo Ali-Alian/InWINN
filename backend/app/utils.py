@@ -4,6 +4,7 @@ from email.mime.multipart import MIMEMultipart
 from app.config import settings
 
 def send_automated_email(to_email: str, subject: str, body: str):
+    """Call this only with BackgroundTasks, so that nobody waits for the mail server."""
     # Now pulling directly from our validated settings!
     sender_email = settings.SMTP_EMAIL
     sender_password = settings.SMTP_PASSWORD
@@ -26,10 +27,10 @@ def send_automated_email(to_email: str, subject: str, body: str):
     
     try:
         if smtp_port == 465:
-            server = smtplib.SMTP_SSL(smtp_server, smtp_port)
+            server = smtplib.SMTP_SSL(smtp_server, smtp_port, timeout=10)
             server.login(sender_email, sender_password)
         else:
-            server = smtplib.SMTP(smtp_server, smtp_port)
+            server = smtplib.SMTP(smtp_server, smtp_port, timeout=10)
             server.starttls()
             server.login(sender_email, sender_password)
             

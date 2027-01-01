@@ -1,13 +1,13 @@
-from fastapi import APIRouter, Depends, HTTPException, status
-from app.security import get_current_user, get_current_admin_user
-from sqlalchemy.orm import Session
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
+from sqlalchemy.orm import Session, selectinload
 from sqlalchemy import func
-from typing import List, Optional
-from datetime import datetime
+from typing import Literal, Optional
+from datetime import datetime, timezone
 from pydantic import BaseModel
+from app.security import get_current_admin_user
 from app.database import get_db
 from app.models import User, Project, Wood, DoorDesign, FrameDesign, Model3D
-from app.schemas import UserResponse, ProjectWithUser, PaginatedProjects
+from app.schemas import PaginatedProjects, PaginatedUsers, ProjectStatusUpdate, ProjectWithUser, UserResponse
 from app.utils import send_automated_email
 
 router = APIRouter()
@@ -21,12 +21,8 @@ class AdminStats(BaseModel):
     total_frame_designs: int
     total_models: int
 
-class ProjectStatusUpdate(BaseModel):
-    status: str
-    comment: Optional[str] = None
-
 @router.get("/stats", response_model=AdminStats)
-async def get_admin_stats(current_user: User = Depends(get_current_admin_user), db: Session = Depends(get_db)):
+def get_admin_stats(current_user: User = Depends(get_current_admin_user), db: Session = Depends(get_db)):
     return AdminStats(
         total_users=db.query(func.count(User.id)).scalar() or 0,
         total_projects=db.query(func.count(Project.id)).scalar() or 0,
@@ -37,89 +33,81 @@ async def get_admin_stats(current_user: User = Depends(get_current_admin_user), 
         total_models=db.query(func.count(Model3D.id)).scalar() or 0
     )
 
-@router.get("/users", response_model=List[UserResponse])
-async def get_all_users(current_user: User = Depends(get_current_admin_user), db: Session = Depends(get_db)):
-    return db.query(User).all()
-
-@router.get("/projects", response_model=PaginatedProjects)
-async def get_all_projects(
-    skip: int = 0, 
-    limit: int = 20, 
-    current_user: User = Depends(get_current_admin_user), 
-    db: Session = Depends(get_db)
-):
-    total = db.query(Project).count()
-    projects = db.query(Project).order_by(Project.created_at.desc()).offset(skip).limit(limit).all()
-    
-    result = []
-    for project in projects:
-        # Manually construct the dictionary to prevent Pydantic validation crashes
-        proj_dict = {column.name: getattr(project, column.name) for column in project.__table__.columns}
-        proj_dict["user_email"] = project.user.email
-        proj_dict["user_name"] = project.user.full_name
-        result.append(ProjectWithUser(**proj_dict))
-        
-    return {"total": total, "items": result}
-
-@router.patch("/projects/{project_id}/status", response_model=ProjectWithUser)
-async def update_project_status(
-    project_id: int,
-    status_update: ProjectStatusUpdate,
+@router.get("/users", response_model=PaginatedUsers)
+def get_all_users(
+    skip: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
     current_user: User = Depends(get_current_admin_user),
     db: Session = Depends(get_db)
 ):
-    project = db.query(Project).filter(Project.id == project_id).first()
+    return {"total": db.query(User).count(), "items": db.query(User).order_by(User.id.desc()).offset(skip).limit(limit).all()}
+
+@router.get("/projects", response_model=PaginatedProjects)
+def get_all_projects(
+    status: Optional[Literal["pending", "approved", "rejected", "cancelled"]] = None,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
+    current_user: User = Depends(get_current_admin_user), 
+    db: Session = Depends(get_db)
+):
+    projects = db.query(Project)
+    if status:
+        projects = projects.filter(Project.status == status)
+    page = projects.order_by(Project.id.desc()).offset(skip).limit(limit).options(
+        selectinload(Project.user), selectinload(Project.door_design),
+        selectinload(Project.door_color), selectinload(Project.frame_color),
+    )
+    return {"total": projects.count(), "items": page.all()}
+
+@router.patch("/projects/{project_id}/status", response_model=ProjectWithUser)
+def update_project_status(
+    project_id: int,
+    answer: ProjectStatusUpdate,
+    emails: BackgroundTasks,
+    current_user: User = Depends(get_current_admin_user),
+    db: Session = Depends(get_db)
+):
+    project = db.query(Project).filter(Project.id == project_id).with_for_update().first()
     if not project:
-        raise HTTPException(status_code=404, detail="Project not found")
+        raise HTTPException(status_code=404, detail="Request not found")
+    if project.status != "pending":
+        raise HTTPException(status_code=409, detail=f"This request is already {project.status}.")
 
-    project.status = status_update.status
-    project.rejection_reason = status_update.comment
-    
-    if status_update.status == 'approved':
-        project.approved_at = datetime.utcnow()
-    else:
-        project.approved_at = None
-
+    project.status = answer.status
+    project.rejection_reason = answer.comment or None
+    if answer.status == "approved":
+        project.approved_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(project)
-    
-    # Send Automated Email Notification
-    status_msg = "approved for production" if status_update.status == 'approved' else "rejected"
-    email_body = f"Hello {project.user.full_name},\n\nYour order #{project.id} ({project.name}) has been {status_msg}.\n\n"
-    if status_update.comment:
-        email_body += f"Admin Comment: {status_update.comment}\n"
-    send_automated_email(project.user.email, f"Order Update: #{project.id}", email_body)
 
-    # Reconstruct the response data
-    proj_dict = {column.name: getattr(project, column.name) for column in project.__table__.columns}
-    proj_dict["user_email"] = project.user.email
-    proj_dict["user_name"] = project.user.full_name
-    return ProjectWithUser(**proj_dict)
+    text = f"Hello {project.user.full_name},\n\nYour request #{project.id} ({project.name}) has been "
+    text += "approved for production.\n" if answer.status == "approved" else "rejected.\n"
+    if answer.comment:
+        text += f"\n{'Comment' if answer.status == 'approved' else 'Reason'}: {answer.comment}\n"
+    emails.add_task(send_automated_email, project.user.email, f"Your request #{project.id}: {answer.status}", text)
+    return project
+
+def customer(user_id: int, db: Session) -> User:
+    """Admins can't be changed here, not even by themselves, so that InWinn never locks itself out."""
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    if user.is_admin:
+        raise HTTPException(status_code=403, detail="An admin account cannot be changed here")
+    return user
 
 @router.delete("/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_user(user_id: int, current_user: User = Depends(get_current_admin_user), db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.id == user_id).first()
-    if not user: raise HTTPException(status_code=404, detail="User not found")
-    if user.is_admin and user.id != current_user.id: raise HTTPException(status_code=403, detail="Cannot delete another admin")
+def delete_user(user_id: int, current_user: User = Depends(get_current_admin_user), db: Session = Depends(get_db)):
+    user = customer(user_id, db)
+    if user.projects:
+        raise HTTPException(status_code=400, detail="This customer has sent requests, so the account cannot be deleted. Please deactivate it instead.")
     db.delete(user)
     db.commit()
-    return None
 
 @router.patch("/users/{user_id}/toggle-active", response_model=UserResponse)
-async def toggle_user_active(user_id: int, current_user: User = Depends(get_current_admin_user), db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.id == user_id).first()
-    if not user: raise HTTPException(status_code=404, detail="User not found")
-    if user.is_admin and user.id != current_user.id: raise HTTPException(status_code=403, detail="Cannot deactivate admin")
+def toggle_user_active(user_id: int, current_user: User = Depends(get_current_admin_user), db: Session = Depends(get_db)):
+    user = customer(user_id, db)
     user.is_active = not user.is_active
     db.commit()
     db.refresh(user)
     return user
-
-@router.post("/make-first-admin")
-async def make_first_admin(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    if db.query(func.count(User.id)).filter(User.is_admin == True).scalar() > 0:
-        raise HTTPException(status_code=403, detail="An admin already exists.")
-    current_user.is_admin = True
-    db.commit()
-    db.refresh(current_user)
-    return {"message": "You are now an admin!", "user": {"id": current_user.id, "email": current_user.email, "is_admin": current_user.is_admin}}

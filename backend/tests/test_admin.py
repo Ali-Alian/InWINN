@@ -2,7 +2,6 @@
 import pytest
 
 from app.models import User
-from helpers import known_bug
 
 
 def test_statistics(admin, new_account):
@@ -37,6 +36,30 @@ def test_pages(admin, customer):
     assert len(admin.get("/api/admin/projects").json()["items"]) <= 20
 
 
+def test_requests_by_status(admin, customer, decide):
+    requests = {status: customer.send_request(name=status) for status in ("pending", "approved", "rejected", "cancelled")}
+    decide(requests["approved"], "approved")
+    decide(requests["rejected"], "rejected", "Because")
+    customer.patch(f"/api/projects/{requests['cancelled']['id']}/cancel")
+    for status, request in requests.items():
+        page = admin.get("/api/admin/projects", params={"status": status, "limit": 100}).json()
+        assert page["items"][0]["id"] == request["id"]
+        assert {item["status"] for item in page["items"]} == {status}
+    assert admin.get("/api/admin/projects", params={"status": "banana"}).status_code == 422
+
+
+def test_the_list_has_names_for_designs_and_colors(admin, customer):
+    customer.send_request(door_design_id=7)
+    [item] = admin.get("/api/admin/projects", params={"limit": 1}).json()["items"]
+    assert (item["door_design_name"], item["door_color_name"], item["frame_color_name"]) == ("D7 Capsule", "Walnut", "Black (#212121)")
+
+
+@pytest.mark.parametrize("page", [{"skip": -1}, {"limit": 0}, {"limit": 1000}])
+@pytest.mark.parametrize("list_of", ["projects", "users"])
+def test_a_page_that_does_not_exist(admin, list_of, page):
+    assert admin.get(f"/api/admin/{list_of}", params=page).status_code == 422
+
+
 def test_approve(customer, decide, emails):
     request = customer.send_request(name="Hotel")
     answer = decide(request, "approved")
@@ -45,7 +68,7 @@ def test_approve(customer, decide, emails):
     seen = customer.get(f"/api/projects/{request['id']}").json()
     assert seen["status"] == "approved" and seen["approved_at"]
     [(to, subject, text)] = emails()
-    assert (to, subject) == (customer.email, f"Order Update: #{request['id']}")
+    assert (to, subject) == (customer.email, f"Your request #{request['id']}: approved")
     assert customer.full_name in text and "Hotel" in text and "approved for production" in text
 
 
@@ -63,25 +86,25 @@ def test_answer_to_a_missing_request(decide):
     assert decide({"id": 999999}, "approved").status_code == 404
 
 
-@known_bug("the admin can reject a request without a reason")
 def test_reject_needs_a_reason(customer, decide):
-    assert decide(customer.send_request(), "rejected").status_code in (400, 422)
+    request = customer.send_request()
+    for reason in (None, "", "   "):
+        answer = decide(request, "rejected", reason)
+        assert (answer.status_code, answer.json()["detail"]) == (422, "please write the reason for the customer")
+    assert customer.get(f"/api/projects/{request['id']}").json()["status"] == "pending"
 
 
-@known_bug("the API accepts any word as a status")
 @pytest.mark.parametrize("status", ["banana", "", "cancelled", "pending"])
 def test_the_answer_is_approved_or_rejected(customer, decide, status):
     assert decide(customer.send_request(), status, "Because").status_code in (400, 422)
 
 
-@known_bug("a cancelled request can be approved")
 def test_a_cancelled_request_cannot_be_approved(customer, decide):
     request = customer.send_request()
     customer.patch(f"/api/projects/{request['id']}/cancel")
     assert decide(request, "approved").status_code in (400, 409)
 
 
-@known_bug("an answer that was already given can be changed")
 @pytest.mark.parametrize("first, second", [("approved", "rejected"), ("rejected", "approved")])
 def test_an_answer_is_final(customer, decide, first, second):
     request = customer.send_request()
@@ -93,8 +116,15 @@ def test_an_answer_is_final(customer, decide, first, second):
 
 def test_list_of_users(admin, customer):
     answer = admin.get("/api/admin/users")
-    assert customer.email in [user["email"] for user in answer.json()]
+    assert customer.email in [user["email"] for user in answer.json()["items"]]
     assert "password" not in answer.text and "token" not in answer.text
+
+
+def test_pages_of_users(admin, new_account):
+    newest = [new_account().email for _ in range(3)][::-1]
+    pages = [admin.get("/api/admin/users", params={"skip": skip, "limit": 2}).json() for skip in (0, 2)]
+    assert [user["email"] for page in pages for user in page["items"]][:3] == newest
+    assert pages[0]["total"] >= 4
 
 
 def test_deactivate_and_activate(admin, customer):
@@ -111,10 +141,10 @@ def test_delete_a_user_without_requests(admin, customer, db):
     assert customer.get("/api/auth/me").status_code == 401
 
 
-@known_bug("deleting a user who has requests crashes the server")
 def test_delete_a_user_with_requests(admin, customer, stored):
     request = customer.send_request()
-    assert admin.delete(f"/api/admin/users/{customer.id}").status_code < 500
+    refused = admin.delete(f"/api/admin/users/{customer.id}")
+    assert refused.status_code == 400 and "deactivate" in refused.json()["detail"]
     assert stored(request) is not None
 
 
@@ -123,6 +153,7 @@ def test_an_admin_cannot_remove_another_admin(admin, new_account):
     assert admin.delete(f"/api/admin/users/{other.id}").status_code == 403
     assert admin.patch(f"/api/admin/users/{other.id}/toggle-active").status_code == 403
     assert other.get("/api/admin/stats").status_code == 200
+    assert admin.patch(f"/api/admin/users/{admin.id}/toggle-active").status_code == 403  # nor lock themselves out
 
 
 def test_a_missing_user(admin):

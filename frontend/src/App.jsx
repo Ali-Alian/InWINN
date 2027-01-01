@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
 import { useAuthStore } from './store/authStore'
 import Login from './pages/Login'
@@ -19,14 +19,22 @@ function PrivateRoute({ children }) {
   return isAuthenticated ? children : <Navigate to="/login" />
 }
 
+// For pages that can't start without the account. After a refresh it has to be loaded first.
+function WithUser({ children }) {
+  const { user } = useAuthStore()
+  return user ? children : <div style={{ padding: '50px', textAlign: 'center' }}>Loading...</div>
+}
+
 function AdminRoute({ children }) {
   const { isAuthenticated, user } = useAuthStore()
   if (!isAuthenticated) return <Navigate to="/login" />
-  if (!user?.is_admin) return <Navigate to="/dashboard" />
+  if (user && !user.is_admin) return <Navigate to="/dashboard" />
   return children
 }
 
 function App() {
+  useEffect(() => { useAuthStore.getState().fetchUser() }, [])
+
   return (
     <Router>
       <Routes>
@@ -38,9 +46,9 @@ function App() {
         
         <Route path="/dashboard" element={<PrivateRoute><Dashboard /></PrivateRoute>} />
         <Route path="/designer" element={<PrivateRoute><Suspense fallback={<div style={{ padding: '50px', textAlign: 'center' }}>Loading Designer...</div>}><Designer /></Suspense></PrivateRoute>} />
-        <Route path="/settings" element={<PrivateRoute><Settings /></PrivateRoute>} />
+        <Route path="/settings" element={<PrivateRoute><WithUser><Settings /></WithUser></PrivateRoute>} />
         
-        <Route path="/admin" element={<AdminRoute><AdminPanel /></AdminRoute>} />
+        <Route path="/admin" element={<AdminRoute><WithUser><AdminPanel /></WithUser></AdminRoute>} />
         <Route path="/" element={<Navigate to="/dashboard" />} />
       </Routes>
     </Router>

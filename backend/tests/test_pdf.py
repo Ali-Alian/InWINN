@@ -1,10 +1,12 @@
 """The factory work order as a PDF."""
+import re
 from io import BytesIO
 
 import pytest
 from pypdf import PdfReader
 
-from helpers import known_bug
+from app.models import Project
+
 
 
 def text_of(pdf):
@@ -27,14 +29,24 @@ def test_the_work_order(customer, admin):
         assert f"work_order_{request['id']}.pdf" in pdf.headers["content-disposition"]
         text = text_of(pdf.content)
         for expected in [
-            f"#{request['id']}", "Hotel (north)", "Doors and Co", "Test Customer", "+971501234567", "0.9m W x 2.1m H x 0.05m T",
-            "8 doors", "D7 Capsule", "#212121", "#FAFAFA", "DELIVERY", "1 Test Street",
+            f"#{request['id']}", "Hotel (north)", "Doors and Co", "Test Customer", "+971501234567", "90 cm", "210 cm", "5 cm", "15 cm",
+            "8 doors", "D7 Capsule", "Black (#212121)", "White (#FAFAFA)", "Pending", "Delivery", "1 Test Street",
         ]:
             assert expected in text
 
 
-def test_a_request_with_only_a_name(customer):
-    assert "N/A" in text_of(download(customer, customer.send_request()).content)
+def test_an_older_request_with_only_a_name(customer, db):
+    request = Project(user_id=customer.id, name="Old")
+    db.add(request)
+    db.commit()
+    assert "N/A" in text_of(download(customer, {"id": request.id}).content)
+
+
+def test_the_work_order_shows_the_answer(customer, decide, admin):
+    request = customer.send_request(delivery_address="Not needed")
+    decide(request, "approved")
+    text = text_of(download(admin, request).content)
+    assert re.search(r"Approved on \d{4}-\d\d-\d\d", text) and "Self pickup" in text and "Not needed" not in text
 
 
 def test_nobody_else_can_download_it(customer, new_account):
@@ -43,13 +55,11 @@ def test_nobody_else_can_download_it(customer, new_account):
     assert download(customer, {"id": 999999}).status_code == 404
 
 
-@known_bug("the PDF fails for Arabic, Persian and special characters")
 @pytest.mark.parametrize("name", ["فندق دبي", "هتل چهار فصل پ گ ژ", "Hotel “Star” 5 €"])
 def test_the_work_order_in_other_languages(customer, name):
     assert download(customer, customer.send_request(name=name)).status_code == 200
 
 
-@known_bug("the PDF shows file paths instead of color names")
 def test_the_work_order_shows_color_names(customer):
     color = next(color for color in customer.get("/api/woods/").json() if color["texture_url"].startswith("/"))
     text = text_of(download(customer, customer.send_request(

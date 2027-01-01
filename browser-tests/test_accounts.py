@@ -5,8 +5,7 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import expect
 
-from conftest import PASSWORD, link_for, new_email, register
-from helpers import known_bug
+from conftest import PASSWORD, emails_to, link_for, new_email, register
 
 LOCALES = Path(__file__).parent.parent / "frontend/src/locales"
 
@@ -43,6 +42,17 @@ def test_register_confirm_and_log_in(page, problems):
     expect(page).to_have_url("/login")  # goes there by itself
     fill_login_form(page, email)
     expect(page.get_by_text("Welcome, New Customer")).to_be_visible()
+
+
+def test_send_the_confirmation_again(page, problems):
+    email = new_email()
+    register(email)
+    page.goto("/login")
+    fill_login_form(page, email)
+    page.get_by_role("button", name="Send the email again").click()
+    expect(page.get_by_text("We have sent the email again.")).to_be_visible()
+    assert len(emails_to(email, 2)) == 2
+    problems.clear()
 
 
 def test_register_refuses_two_different_passwords(page):
@@ -165,7 +175,6 @@ def fill_reset_form(page, password, repeat):
     page.get_by_role("button", name="Reset Password").click()
 
 
-@known_bug("password reset always fails on PostgreSQL")
 def test_reset_the_password(page, customer, log_in):
     ask_for_reset(page, customer.email)
     page.goto(link_for(customer.email, "reset-password"))
@@ -184,9 +193,9 @@ def test_reset_refuses(page, problems):
     page.goto("/reset-password")
     expect(page.get_by_text("Invalid or missing reset token.")).to_be_visible()
     page.goto("/reset-password?token=wrong")
-    fill_reset_form(page, "one", "two")
+    fill_reset_form(page, "long enough", "different")
     expect(page.get_by_text("Passwords do not match.")).to_be_visible()
-    fill_reset_form(page, "one", "one")
+    fill_reset_form(page, "long enough", "long enough")
     expect(page.get_by_text("Invalid or expired reset token")).to_be_visible()
     problems.clear()
 
@@ -220,9 +229,23 @@ def test_change_the_settings(page, customer, log_in):
     expect(page).to_have_url("/dashboard")
 
 
-@known_bug("refreshing the settings page shows an empty form")
 def test_refresh_the_settings_page(page, customer, log_in):
     log_in(customer)
     page.get_by_role("button", name="Settings").click()
     page.reload()
     expect(field(page, "Full Name")).to_have_value("Test Customer", timeout=3000)
+
+
+def test_delete_the_account(page, customer, log_in, problems):
+    log_in(customer)
+    page.get_by_role("button", name="Settings").click()
+    page.get_by_role("button", name="Delete my account").click()
+    page.get_by_label("Your password").fill("wrong")
+    page.get_by_role("button", name="Delete my account for good").click()
+    expect(page.get_by_text("The password is not correct")).to_be_visible()
+    page.get_by_label("Your password").fill(PASSWORD)
+    page.get_by_role("button", name="Delete my account for good").click()
+    expect(page).to_have_url("/login")
+    fill_login_form(page, customer.email)
+    expect(page.get_by_text("Incorrect email or password")).to_be_visible()
+    problems.clear()

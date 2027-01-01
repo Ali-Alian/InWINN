@@ -31,6 +31,7 @@ services:
       SMTP_EMAIL: test@example.com  # emails are printed in this terminal instead of sent
       PYTHONUNBUFFERED: 1  # and appear there right away
       FRONTEND_URL: http://localhost:5173
+      REQUESTS_EMAIL: inwinn@example.com  # gets a (printed) email for every new request
       EMAIL_VERIFICATION: "false"  # new accounts can log in right away
     volumes:
       - ./backend:/app

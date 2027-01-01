@@ -10,7 +10,6 @@ import pytest
 from app.config import settings
 from app.main import app
 from app.utils import send_automated_email
-from helpers import known_bug
 
 
 @pytest.fixture
@@ -57,13 +56,11 @@ def test_a_broken_mail_server_does_not_stop_the_app(monkeypatch, customer, decid
     assert decide(customer.send_request(), "approved").status_code == 200
 
 
-@known_bug("the app waits without end for a mail server that does not answer")
 def test_the_app_does_not_wait_forever(mail_server):
     send_automated_email("customer@example.com", "Hello", "Text")
     assert dict(call for call in mail_server if call[0] == "options")["options"].get("timeout")
 
 
-@known_bug("one slow email freezes the site for everyone")
 def test_a_slow_email_does_not_freeze_the_site(monkeypatch, customer):
     def slow(*args):
         time.sleep(1)
@@ -80,3 +77,16 @@ def test_a_slow_email_does_not_freeze_the_site(monkeypatch, customer):
             return waited
 
     assert asyncio.run(visit()) < 0.5
+
+
+def test_inwinn_gets_an_email_for_every_new_request(monkeypatch, customer, emails):
+    customer.send_request()
+    assert emails() == []  # no address in the settings
+    monkeypatch.setattr(settings, "REQUESTS_EMAIL", "office@inwinn.test")
+    request = customer.send_request(name="برج دبي")
+    [(to, subject, text)] = emails()
+    assert (to, subject) == ("office@inwinn.test", f"New request: #{request['id']}")
+    for expected in ("برج دبي", "Doors & Co", "+971501234567", "D3 Woven, Walnut", "http://frontend.test/admin"):
+        assert expected in text
+    customer.put(f"/api/projects/{request['id']}", json={"quantity": 5})
+    assert emails() == []

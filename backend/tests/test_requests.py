@@ -1,13 +1,14 @@
 """What a customer can do with requests (in the code and the API: projects)."""
 import pytest
 
-from helpers import known_bug
+from app.models import Project, Wood
+from helpers import DOOR
 
 FULL = {
     "name": "برج دبي", "company_name": "Doors & Co", "client_full_name": "Test Customer", "client_phone": "+971501234567",
     "quantity": 8, "delivery_method": "delivery", "delivery_address": "1 Test Street",
-    "door_design_id": 16, "wood_id": 1, "door_color_url": "/design/colors/Wood1.jpg", "frame_color_url": "#212121",
-    "door_width": 0.9, "door_height": 2.1, "door_thickness": 0.05, "frame_thickness": 0.12, "frame_design_id": 1,
+    "door_design_id": 16, "wood_id": 1, "door_color_url": "/design/colors/white-oak.jpg", "frame_color_url": "#212121",
+    "door_width": 0.9, "door_height": 2.1, "door_thickness": 0.05, "frame_thickness": 0.2, "frame_design_id": 1,
 }
 
 
@@ -27,17 +28,29 @@ def test_a_customer_cannot_approve_their_own_request(customer):
     assert (edited["status"], edited["user_id"]) == ("pending", customer.id)
 
 
-def test_a_request_needs_a_name(customer):
-    assert customer.post("/api/projects/", json={}).status_code == 422
+@pytest.mark.parametrize("field", ["company_name", "client_full_name", "client_phone", "door_design_id", "door_color_url", "frame_color_url"])
+def test_a_request_needs(customer, field):
+    for missing in ({}, {field: None}, {field: ""}):
+        data = {key: value for key, value in DOOR.items() if key != field} | missing
+        assert customer.post("/api/projects/", json=data).status_code in (400, 422)
+
+
+def test_delivery_needs_an_address(customer):
+    answer = customer.post("/api/projects/", json={**DOOR, "delivery_method": "delivery", "delivery_address": "  "})
+    assert (answer.status_code, answer.json()["detail"]) == (422, "delivery needs an address")
+    request = customer.send_request()
+    assert customer.put(f"/api/projects/{request['id']}", json={"delivery_method": "delivery"}).status_code == 422
 
 
 def test_an_empty_name_becomes_the_company_name(customer):
-    assert customer.send_request(name="  ", company_name="Doors & Co")["name"] == "Doors & Co - Door Design"
+    request = customer.send_request(name="  ")
+    assert request["name"] == "Doors & Co Door Design"
+    assert customer.put(f"/api/projects/{request['id']}", json={"name": "", "company_name": "x" * 255}).json()["name"] == "x" * 255
 
 
-@known_bug("without a name and a company the request is called \"None - Door Design\"")
-def test_an_empty_name_without_a_company(customer):
-    assert "None" not in customer.send_request(name="")["name"]
+def test_a_new_request_has_a_standard_size(customer):
+    request = customer.send_request()
+    assert [request[size] for size in ("door_width", "door_height", "door_thickness", "frame_thickness")] == [0.8, 2.1, 0.045, 0.15]
 
 
 def test_customers_see_only_their_own_requests(customer, new_account):
@@ -61,8 +74,8 @@ def test_a_missing_request(customer):
 
 def test_10_requests_per_account(customer):
     requests = [customer.send_request() for _ in range(10)]
-    refused = customer.post("/api/projects/", json={"name": "Number 11"})
-    assert (refused.status_code, refused.json()["detail"]) == (400, "Maximum 10 projects allowed per user.")
+    refused = customer.post("/api/projects/", json=DOOR)
+    assert (refused.status_code, refused.json()["detail"]) == (400, "Maximum 10 requests allowed per account.")
 
     assert customer.delete(f"/api/projects/{requests[0]['id']}").status_code == 204
     customer.send_request(name="There is room again")
@@ -92,6 +105,20 @@ def test_only_a_pending_request_can_be_edited_or_cancelled(customer, decide, sta
     assert customer.get(url).json()["quantity"] == 2
 
 
+def test_an_older_request_keeps_what_is_no_longer_offered(customer, db):
+    """For example a width of 1.5 m and a color that is hidden now."""
+    color = Wood(name="Old", texture_url="/design/colors/old.jpg", is_active=False)
+    old = Project(**{**DOOR, "door_color_url": color.texture_url, "door_width": 1.5, "user_id": customer.id})
+    db.add_all([color, old])
+    db.commit()
+    url = f"/api/projects/{old.id}"
+    assert customer.put(url, json={**customer.get(url).json(), "quantity": 3}).json()["quantity"] == 3
+    assert customer.put(url, json={"door_width": 1.4}).status_code == 400
+    edited = customer.put(url, json={"door_color_url": "#FAFAFA", "door_width": 0.9}).json()
+    assert db.get(Wood, edited["wood_id"]).name == "White"
+    assert customer.put(url, json={"door_color_url": color.texture_url}).status_code == 400
+
+
 # Delete
 
 def test_delete_a_pending_request(customer):
@@ -100,11 +127,10 @@ def test_delete_a_pending_request(customer):
     assert customer.get("/api/projects/").json() == []
 
 
-@known_bug("a customer can permanently delete an approved request")
 def test_inwinn_keeps_an_approved_request_that_the_customer_deletes(customer, decide, stored):
     request = customer.send_request()
     decide(request, "approved")
-    customer.delete(f"/api/projects/{request['id']}")
+    assert customer.delete(f"/api/projects/{request['id']}").status_code == 400
     assert stored(request) is not None
 
 
@@ -112,18 +138,17 @@ def test_inwinn_keeps_an_approved_request_that_the_customer_deletes(customer, de
 
 WRONG_VALUES = [
     ("quantity", -5), ("quantity", 0), ("quantity", 11), ("quantity", 500),
-    ("door_width", 99), ("door_width", 0), ("door_height", -2), ("door_thickness", 3),
+    ("door_width", 99), ("door_width", 0), ("door_height", -2), ("door_thickness", 3), ("door_width", 0.73), ("frame_thickness", 9),
+    ("door_color_url", "#010203"), ("frame_color_url", "https://example.com/x.jpg"), ("name", "a\x00b"),
     ("delivery_method", "by airplane"),
 ]
 
 
-@known_bug("the API accepts impossible numbers and words")
 @pytest.mark.parametrize("field, value", WRONG_VALUES)
 def test_a_new_request_refuses(customer, field, value):
-    assert customer.post("/api/projects/", json={"name": "Hotel", field: value}).status_code in (400, 422)
+    assert customer.post("/api/projects/", json={**DOOR, field: value}).status_code in (400, 422)
 
 
-@known_bug("the API accepts impossible numbers and words")
 @pytest.mark.parametrize("field, value", WRONG_VALUES)
 def test_an_edited_request_refuses(customer, field, value):
     request = customer.send_request()
@@ -132,15 +157,13 @@ def test_an_edited_request_refuses(customer, field, value):
 
 @pytest.mark.parametrize("field", ["quantity", "door_width", "door_design_id"])
 def test_a_number_cannot_be_a_word(customer, field):
-    assert customer.post("/api/projects/", json={"name": "Hotel", field: "many"}).status_code == 422
+    assert customer.post("/api/projects/", json={**DOOR, field: "many"}).status_code == 422
 
 
-@known_bug("a design or color that does not exist crashes the server")
-@pytest.mark.parametrize("field", ["door_design_id", "wood_id"])
+@pytest.mark.parametrize("field", ["door_design_id", "frame_design_id", "model_3d_id"])
 def test_a_design_or_color_must_exist(customer, field):
-    assert customer.post("/api/projects/", json={"name": "Hotel", field: 9999}).status_code in (400, 404, 422)
+    assert customer.post("/api/projects/", json={**DOOR, field: 9999}).status_code in (400, 404, 422)
 
 
-@known_bug("a very long name crashes the server")
 def test_a_very_long_name(customer):
-    assert customer.post("/api/projects/", json={"name": "x" * 300}).status_code in (201, 400, 422)
+    assert customer.post("/api/projects/", json={**DOOR, "name": "x" * 300}).status_code == 422

@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { useAuthStore } from '../store/authStore';
 
 // 1. DYNAMIC BASE URL
 // If we are on the live server, VITE_API_URL will provide the link.
@@ -25,5 +26,22 @@ api.interceptors.request.use(
     return Promise.reject(error);
   }
 );
+
+// 3. THE LOGIN HAS ENDED: back to the login page
+api.interceptors.response.use(undefined, (error) => {
+  if (error.response?.status === 401) useAuthStore.getState().logout();
+  return Promise.reject(error);
+});
+
+// Opens a file of the API as a download
+export async function download(path, filename) {
+  const response = await api.get(path, { responseType: 'blob' });
+  const url = URL.createObjectURL(response.data);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+}
 
 export default api;

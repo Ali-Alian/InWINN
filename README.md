@@ -25,6 +25,15 @@ No emails are sent. They are printed in the terminal. New accounts can log in ri
 
 Most commands below need the app to be running. Use a second terminal.
 
+## Settings of the live server
+
+They are in `backend/.env` on the server, never in this repository. `backend/app/config.py` lists all of them. These two are easy to miss:
+
+- `REQUESTS_EMAIL`: the address of InWinn that gets an email for every new request. Without it, no such email is sent.
+- `FRONTEND_URL`: the address of the website. It is used for the links in emails, and only this website may use the API. Other websites can be added with `ALLOWED_ORIGINS`.
+
+People stay logged in for 7 days (`LOGIN_DAYS`). The old setting `ACCESS_TOKEN_EXPIRE_MINUTES` is no longer used.
+
 ## Make an admin account
 
 ```bash

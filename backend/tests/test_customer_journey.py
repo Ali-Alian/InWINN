@@ -45,7 +45,7 @@ def test_customer_journey(capsys):
     })
     assert registered.status_code == 201
     token = emailed_token(capsys)
-    assert log_in(CUSTOMER).status_code == 400
+    assert log_in(CUSTOMER).status_code == 403
     assert client.post("/api/auth/verify-email", json={"token": token}).status_code == 200
     customer, admin = headers(CUSTOMER), headers(ADMIN)
 
@@ -57,6 +57,7 @@ def test_customer_journey(capsys):
         client.post("/api/projects/", headers=customer, json={
             "name": name, "door_design_id": designs[2]["id"], "wood_id": colors[1]["id"],
             "door_color_url": colors[1]["texture_url"], "frame_color_url": colors[2]["texture_url"],
+            "company_name": "Doors & Co", "client_full_name": "Test Customer", "client_phone": "+971501234567",
             "quantity": 8, "delivery_method": "delivery", "delivery_address": "1 Test Street",
         }).json()
         for name in ("Hotel", "Office", "School")

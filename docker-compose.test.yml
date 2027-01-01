@@ -14,7 +14,6 @@ x-backend: &backend
   environment: &settings  # these win over backend/.env
     DATABASE_URL: postgresql://postgres:postgres@db:5432/door_designer
     SECRET_KEY: test
-    ACCESS_TOKEN_EXPIRE_MINUTES: 60
     SMTP_SERVER: mail.invalid
     SMTP_EMAIL: test@example.com  # emails are printed instead of sent
     SMTP_PASSWORD: none

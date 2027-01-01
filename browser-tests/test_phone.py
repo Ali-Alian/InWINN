@@ -2,8 +2,6 @@
 import pytest
 from playwright.sync_api import expect
 
-from helpers import known_bug
-
 
 @pytest.fixture(scope="session")
 def browser_context_args(browser_context_args):
@@ -30,7 +28,6 @@ def test_pages_with_a_login(page, customer, log_in, address):
     assert fits(page)
 
 
-@known_bug("on a phone the admin panel is wider than the screen")
 def test_the_admin_panel(page, admin, log_in):
     log_in(admin)
     page.get_by_role("button", name="Admin Panel").click()

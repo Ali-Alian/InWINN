@@ -105,3 +105,21 @@ class Project(Base):
     door_design = relationship("DoorDesign")
     frame_design = relationship("FrameDesign")
     model_3d = relationship("Model3D")
+    # A request stores the address of its colors, so this finds their names
+    door_color = relationship("Wood", primaryjoin="foreign(Project.door_color_url) == Wood.texture_url", viewonly=True, uselist=False)
+    frame_color = relationship("Wood", primaryjoin="foreign(Project.frame_color_url) == Wood.texture_url", viewonly=True, uselist=False)
+
+    user_email = property(lambda self: self.user.email)
+    user_name = property(lambda self: self.user.full_name)
+    door_design_name = property(lambda self: self.door_design and self.door_design.name)
+    door_color_name = property(lambda self: color_name(self.door_color, self.door_color_url))
+    frame_color_name = property(lambda self: color_name(self.frame_color, self.frame_color_url))
+
+
+def color_name(color, address):
+    """For example "Walnut", "Black (#212121)", or the file name if InWinn no longer has the color."""
+    if not address:
+        return None
+    if not color:
+        return address.split("/")[-1]
+    return f"{color.name} ({address})" if address.startswith("#") else color.name

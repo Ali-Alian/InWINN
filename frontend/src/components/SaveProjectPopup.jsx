@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useAuthStore } from '../store/authStore'
 import { FRAME_DEPTHS, HEIGHTS, inCentimeters, STANDARD_SIZE, THICKNESSES, WIDTHS } from '../doorSizes'
 import './SaveProjectPopup.css'
 
@@ -16,21 +17,31 @@ function SizeField({ label, name, sizes, value, onChange }) {
   )
 }
 
-function SaveProjectPopup({ project, onSave, onCancel }) {
-  const [formData, setFormData] = useState({
+// A request that was already sent shows its saved values, a new one the details from the customer's profile
+function startValues(project, user) {
+  const contact = project?.id ? project : {
+    company_name: user?.company_name, client_full_name: user?.full_name, client_phone: user?.phone_number,
+    delivery_address: user?.default_delivery_address,
+  }
+  return {
     name: project?.name || '',
-    company_name: '',
-    client_full_name: '',
-    client_phone: '',
-    quantity: 1,
+    company_name: contact.company_name || '',
+    client_full_name: contact.client_full_name || '',
+    client_phone: contact.client_phone || '',
+    quantity: project?.quantity || 1,
     door_width: project?.door_width || STANDARD_SIZE.door_width,
     door_height: project?.door_height || STANDARD_SIZE.door_height,
     door_thickness: project?.door_thickness || STANDARD_SIZE.door_thickness,
     frame_thickness: project?.frame_thickness || STANDARD_SIZE.frame_thickness,
-    delivery_method: 'pickup',
-    delivery_address: ''
-  })
-  
+    delivery_method: project?.delivery_method || 'pickup',
+    delivery_address: contact.delivery_address || '',
+  }
+}
+
+function SaveProjectPopup({ project, onSave, onCancel }) {
+  const user = useAuthStore((state) => state.user)
+  const [formData, setFormData] = useState(() => startValues(project, user))
+  const [failure, setFailure] = useState('')
   const [errors, setErrors] = useState({})
   const [loading, setLoading] = useState(false)
 
@@ -66,18 +77,18 @@ function SaveProjectPopup({ project, onSave, onCancel }) {
     if (!validate()) return
     
     setLoading(true)
+    setFailure('')
     
     try {
       const projectData = {
         ...project,
-        ...formData,
-        name: formData.name.trim() || `${formData.company_name} Door Design`
+        ...formData, // the server names a request without a name
       }
       
       await onSave(projectData)
     } catch (error) {
       console.error('Save failed:', error)
-      alert('Failed to save project: ' + (error.response?.data?.detail || error.message))
+      setFailure(error.response?.data?.detail || 'The request could not be sent. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -116,6 +127,7 @@ function SaveProjectPopup({ project, onSave, onCancel }) {
                 value={formData.name}
                 onChange={handleChange}
                 placeholder="Leave empty to auto-generate"
+                maxLength="255"
                 autoComplete="off"
               />
               <small>If left empty, will be: "{formData.company_name || 'Company'} Door Design"</small>
@@ -130,6 +142,7 @@ function SaveProjectPopup({ project, onSave, onCancel }) {
                 id="popup-company"
                 type="text"
                 name="company_name"
+                maxLength="255"
                 value={formData.company_name}
                 onChange={handleChange}
                 required
@@ -145,6 +158,7 @@ function SaveProjectPopup({ project, onSave, onCancel }) {
                 id="popup-client"
                 type="text"
                 name="client_full_name"
+                maxLength="255"
                 value={formData.client_full_name}
                 onChange={handleChange}
                 required
@@ -160,6 +174,7 @@ function SaveProjectPopup({ project, onSave, onCancel }) {
                 id="popup-phone"
                 type="tel"
                 name="client_phone"
+                maxLength="50"
                 value={formData.client_phone}
                 onChange={handleChange}
                 placeholder="+971 50 123 4567"
@@ -185,7 +200,7 @@ function SaveProjectPopup({ project, onSave, onCancel }) {
                 className={errors.quantity ? 'error' : ''}
               />
               {errors.quantity && <span className="error-text">{errors.quantity}</span>}
-              <small>Maximum 10 doors per order</small>
+              <small>Maximum 10 doors per request</small>
             </div>
           </div>
 
@@ -231,6 +246,7 @@ function SaveProjectPopup({ project, onSave, onCancel }) {
                 <textarea
                   id="popup-address"
                   name="delivery_address"
+                  maxLength="2000"
                   value={formData.delivery_address}
                   onChange={handleChange}
                   rows="3"
@@ -243,6 +259,7 @@ function SaveProjectPopup({ project, onSave, onCancel }) {
             )}
           </div>
 
+          {failure && <p className="form-failure" role="alert">{failure}</p>}
           <div className="popup-actions">
             <button 
               type="button" 

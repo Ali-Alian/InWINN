@@ -52,7 +52,6 @@ function Designer() {
         loaded = projectRes.data
       } else {
         loaded = {
-          name:           'New Door Design',
           wood_id:        woodsRes.data[0]?.id          || null,
           door_color_url: woodsRes.data[0]?.texture_url || null,
           door_design_id: 1,

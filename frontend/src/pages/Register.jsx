@@ -87,6 +87,7 @@ function Register() {
               id="phone_number"
               name="phone_number"
               value={formData.phone_number}
+              maxLength="20"
               onChange={handleChange}
             />
           </div>
@@ -98,8 +99,11 @@ function Register() {
               name="password"
               value={formData.password}
               onChange={handleChange}
+              minLength="8"
               required
+              aria-describedby="password-hint"
             />
+            <small id="password-hint">At least 8 characters</small>
           </div>
           <div className="form-group">
             <label htmlFor="confirm_password">Confirm Password</label>
@@ -149,10 +153,3 @@ function Register() {
 }
 
 export default Register
-
-
-
-
-
-
-

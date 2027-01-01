@@ -1,37 +1,33 @@
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from app.config import settings
 from app.routers import auth, projects, woods, designs, admin, models as models_router, export
 import mimetypes
 import os
 
 app = FastAPI()
 
-# --- CORS CONFIGURATION (CRITICAL FOR LIVE DEPLOYMENT) ---
-origins = [
-    "http://localhost:5173",
-    "http://localhost:3000",
-    "https://distinguished-possibility-production.up.railway.app",  # Old URL
-    "https://inwinn.up.railway.app",  # NEW URL - ADD THIS
-    "https://inwinn-production-6945.up.railway.app",  # Backend URL
-    "*",  # Allow all (temporary for testing)
-]
-
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,
+    allow_origins=settings.ALLOWED_ORIGINS_LIST,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=origins,    # Allow these origins
-    allow_credentials=True,
-    allow_methods=["*"],      # Allow all methods (GET, POST, etc.)
-    allow_headers=["*"],      # Allow all headers
-)
+
+@app.exception_handler(RequestValidationError)
+def explain_wrong_values(request, error):
+    """One readable sentence, as in all other error answers, so that the website can show it."""
+    sentences = []
+    for item in error.errors():
+        field = [str(part).replace("_", " ") for part in item["loc"] if part != "body"][-1:]
+        sentences.append(": ".join([*field, item["msg"].removeprefix("Value error, ")]))
+    return JSONResponse(status_code=422, content={"detail": ". ".join(sentences)})
+
 
 # --- ROUTERS ---
 app.include_router(auth.router, prefix="/api/auth", tags=["auth"])

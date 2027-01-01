@@ -1,7 +1,7 @@
 """The whole journey in one go, with two people at the same time: a customer and InWinn."""
 from playwright.sync_api import expect
 
-from conftest import EMAILS, PASSWORD, link_for, new_email
+from conftest import PASSWORD, emails_to, link_for, new_email
 
 
 def log_in(page, email):
@@ -27,7 +27,7 @@ def test_from_registering_to_the_answer(page, new_context, admin):
     expect(page.get_by_text("Email successfully verified!")).to_be_visible()
 
     log_in(page, email)
-    page.get_by_role("button", name="Create Project").click()
+    page.get_by_role("button", name="Create Request").click()
     page.locator(".design-panel").get_by_role("button", name="D12 Arch").click()
     page.get_by_role("button", name="Continue to request").click()
     form = page.locator(".popup-container")
@@ -40,13 +40,15 @@ def test_from_registering_to_the_answer(page, new_context, admin):
     log_in(inwinn, admin.email)
     inwinn.get_by_role("button", name="Admin Panel").click()
     row = inwinn.get_by_role("row").filter(has_text=email)
-    row.get_by_title("Reject Project").click()
+    row.get_by_title("Reject Request").click()
     inwinn.get_by_role("textbox").fill("Design 12 is sold out")
     inwinn.get_by_role("button", name="Confirm Rejection").click()
-    expect(row).to_contain_text("Rejected")
+    expect(row).to_have_count(0)
+    inwinn.get_by_role("button", name="Rejected").click()
+    expect(row).to_contain_text("Design 12 is sold out")
 
     page.reload()
     expect(page.locator(".project-card")).to_contain_text("Rejected")
     expect(page.locator(".project-card")).to_contain_text("Design 12 is sold out")
-    email_text = EMAILS.read_text().split(f"MOCK EMAIL TO: {email}")[-1]
+    email_text = emails_to(email, 2)[-1]
     assert "(Tower) has been rejected" in email_text and "Design 12 is sold out" in email_text
