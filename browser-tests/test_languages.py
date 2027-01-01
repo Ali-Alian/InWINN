@@ -39,7 +39,7 @@ def test_every_text_is_translated(language):
     assert english.keys() == other.keys()
     for key, text in other.items():
         assert text.strip(), key
-        assert set(re.findall(r"{{\w+}}", text)) == set(re.findall(r"{{\w+}}", english[key])), key
+        assert set(re.findall(r"{{\w+}}|</?a>", text)) == set(re.findall(r"{{\w+}}|</?a>", english[key])), key
         assert not set(text + english[key]) & set("\u2013\u2014"), key
 
 
@@ -185,7 +185,7 @@ def test_register_in_persian_and_get_a_persian_email(page):
     for name, text in {"full_name": "علی", "email": email, "password": PASSWORD, "confirm_password": PASSWORD}.items():
         page.get_by_label(texts[name], exact=True).fill(text)
     for box in ("accept_terms", "accept_privacy"):
-        page.get_by_label(texts[box]).check()
+        page.get_by_label(re.sub("</?a>", "", texts[box])).check()
     page.get_by_role("button", name=texts["submit"]).click()
     expect(page).to_have_url("/login")
     [text] = emails_to(email)

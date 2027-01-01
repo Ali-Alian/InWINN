@@ -12,8 +12,9 @@ import ForgotPassword from './pages/ForgotPassword'
 import ResetPassword from './pages/ResetPassword'
 import VerifyEmail from './pages/VerifyEmail'
 
-// The 3D designer is large, so it loads only when someone opens it.
+// The 3D designer and the long texts load only when someone opens them.
 const Designer = lazy(() => import('./pages/Designer'))
+const Legal = lazy(() => import('./pages/Legal'))
 
 function Loading() {
   const { t } = useTranslation()
@@ -49,13 +50,15 @@ function App() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/verify-email" element={<VerifyEmail />} />
+        <Route path="/terms" element={<Suspense fallback={<Loading />}><Legal name="terms" /></Suspense>} />
+        <Route path="/privacy" element={<Suspense fallback={<Loading />}><Legal name="privacy" /></Suspense>} />
 
         <Route path="/dashboard" element={<PrivateRoute><Dashboard /></PrivateRoute>} />
         <Route path="/designer" element={<PrivateRoute><Suspense fallback={<Loading />}><Designer /></Suspense></PrivateRoute>} />
         <Route path="/settings" element={<PrivateRoute><WithUser><Settings /></WithUser></PrivateRoute>} />
 
         <Route path="/admin" element={<AdminRoute><WithUser><AdminPanel /></WithUser></AdminRoute>} />
-        <Route path="/" element={<Navigate to="/dashboard" />} />
+        <Route path="*" element={<Navigate to="/dashboard" />} />
       </Routes>
       <Messages />
     </Router>

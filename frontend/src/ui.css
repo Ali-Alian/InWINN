@@ -301,6 +301,10 @@
   cursor: pointer;
 }
 
+.top-bar .language {
+  margin-inline-start: auto;
+}
+
 .top-bar nav a:hover,
 .tabs button:hover {
   color: var(--ink);
@@ -321,6 +325,24 @@
 
 .page.narrow {
   max-width: 640px;
+}
+
+/* The terms and the privacy policy, and the links to them */
+.legal > * + * {
+  margin-top: 12px;
+}
+
+.legal h2 {
+  margin-top: 32px;
+}
+
+.legal-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 24px;
+  padding: 24px 16px;
+  font-size: 14px;
 }
 
 .page-title {
@@ -438,10 +460,6 @@ h2 {
   .top-bar {
     flex-wrap: wrap;
     padding: 8px 16px 0;
-  }
-
-  .top-bar .language {
-    margin-inline-start: auto;
   }
 
   .top-bar nav {

@@ -14,7 +14,7 @@ def fits(page):
 
 
 @pytest.mark.parametrize("language", ["en", "ar", "fa"])
-@pytest.mark.parametrize("address", ["/login", "/register", "/forgot-password", "/reset-password?token=x", "/verify-email"])
+@pytest.mark.parametrize("address", ["/login", "/register", "/forgot-password", "/reset-password?token=x", "/verify-email", "/terms", "/privacy"])
 def test_pages_without_a_login(page, address, language):
     page.add_init_script(f"localStorage.language = '{language}'")
     page.goto(address)

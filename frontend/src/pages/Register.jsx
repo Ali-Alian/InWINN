@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { useAuthStore } from '../store/authStore'
 import AuthPage from '../components/AuthPage'
 import { tell } from '../messages'
@@ -53,10 +53,10 @@ function Register() {
       {options.minLength && <small>{t('register.passwordHint')}</small>}
     </div>
   )
-  const box = (name) => (
+  const box = (name, address) => (
     <label className="check">
       <input type="checkbox" name={name} checked={formData[name]} onChange={handleChange} required />
-      <span>{t(`register.${name}`)}</span>
+      <span><Trans i18nKey={`register.${name}`} components={{ a: <Link className="link" to={address} target="_blank" /> }} /></span>
     </label>
   )
 
@@ -68,8 +68,8 @@ function Register() {
         {field('phone_number', { type: 'tel', maxLength: 20, autoComplete: 'tel' })}
         {field('password', { type: 'password', required: true, minLength: 8, autoComplete: 'new-password' })}
         {field('confirm_password', { type: 'password', required: true, autoComplete: 'new-password' })}
-        {box('accept_terms')}
-        {box('accept_privacy')}
+        {box('accept_terms', '/terms')}
+        {box('accept_privacy', '/privacy')}
         {error && <div className="message wrong" role="alert" style={{ marginTop: 12 }}>{error}</div>}
         <button type="submit" className="button wide" style={{ marginTop: 12 }} disabled={loading}>
           {loading ? t('register.submitting') : t('register.submit')}

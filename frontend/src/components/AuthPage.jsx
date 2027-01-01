@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import hallway from '../pictures/hallway.webp'
 import LanguageMenu from './LanguageMenu'
+import LegalLinks from './LegalLinks'
 import './AuthPage.css'
 
 // The frame of every page before the login
@@ -18,6 +19,7 @@ function AuthPage({ title, children }) {
           <h1>{title}</h1>
           {children}
         </main>
+        <LegalLinks />
       </div>
     </div>
   )

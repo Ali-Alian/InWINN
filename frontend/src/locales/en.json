@@ -49,8 +49,8 @@
     "confirm_password": "Confirm Password",
     "passwordHint": "At least 8 characters",
     "passwordsDiffer": "Passwords do not match",
-    "accept_terms": "I accept the terms and conditions",
-    "accept_privacy": "I accept the privacy policy",
+    "accept_terms": "I accept the <a>terms and conditions</a>",
+    "accept_privacy": "I accept the <a>privacy policy</a>",
     "submit": "Register",
     "submitting": "Creating account...",
     "done": "Your account is ready. We have sent you an email to confirm your address.",
@@ -77,6 +77,10 @@
     "done": "Your email is confirmed. You can now log in.",
     "badLink": "This link is not complete. Please open the link in the email again.",
     "login": "Go to Login"
+  },
+  "legal": {
+    "terms": "Terms and conditions",
+    "privacy": "Privacy policy"
   },
   "settings": {
     "title": "Settings",

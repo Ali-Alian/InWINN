@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useAuthStore } from '../store/authStore'
 import api, { errorText } from '../api/api'
 import Modal from '../components/Modal'
+import LegalLinks from '../components/LegalLinks'
 import Page from '../components/Page'
 import { tell } from '../messages'
 
@@ -100,6 +101,7 @@ function Settings() {
         <button type="submit" className="button">{t('settings.save')}</button>
       </form>
       {!user.is_admin && <DeleteAccount />}
+      <LegalLinks />
     </Page>
   )
 }
