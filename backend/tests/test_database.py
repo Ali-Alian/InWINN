@@ -80,6 +80,7 @@ def test_old_wood_photos_are_hidden_but_requests_keep_them(customer, db):
     for number in photos:
         db.execute(text("UPDATE woods SET texture_url = :away, is_active = false WHERE id = :id"), {"away": f"away-{number}", "id": number})
     db.execute(text("DELETE FROM door_designs WHERE id = 17"))
+    db.execute(text("SELECT setval('woods_id_seq', 1, false)"))  # the first version of the app never moved this counter
     db.commit()
     command.upgrade(ALEMBIC, "head")
     assert offered() == fresh

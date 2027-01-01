@@ -30,6 +30,8 @@ def upgrade():
     # The old colors are only hidden, because requests that were already sent use them.
     for photo in old_photos:
         show(photo, False)
+    # The first version of the app gave its colors their ids without moving this counter
+    run("SELECT setval('woods_id_seq', (SELECT max(id) FROM woods))")
     # An empty table stays empty: scripts/populate_design_data.py fills it with the new list.
     for name in colors:
         run("""INSERT INTO woods (name, texture_url, is_active) SELECT CAST(:name AS varchar), CAST(:photo AS varchar), true
