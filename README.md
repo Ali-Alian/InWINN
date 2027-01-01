@@ -73,8 +73,14 @@ docker compose -f docker-compose.dev.yml exec backend pytest
 
 One command makes the small files for the website from the originals: [tools/web-assets](tools/web-assets/README.md).
 
+After a change to a door, calculate its light first: [tools/room](tools/room/README.md).
+
+## Change the hallway
+
+The room behind the door is built in Blender by a Python script: [tools/room](tools/room/README.md).
+
 ## Add or change text on the screen
 
-The text is in `frontend/src/locales/`, in one file per language: `en.json`, `ar.json` and `fa.json`. `Login.jsx` shows how a page uses it.
+The text is in `frontend/src/locales/`, in one file per language: `en.json`, `ar.json` and `fa.json`. `Login.jsx` and `Designer.jsx` show how a page uses it.
 
-There is no language menu yet. To see the login page in Arabic, open the browser console, type `localStorage.language = 'ar'`, press Enter and refresh the page. Use `'fa'` for Persian and `'en'` to go back.
+There is no language menu yet. To see the login page and the designer in Arabic, open the browser console, type `localStorage.language = 'ar'`, press Enter and refresh the page. Use `'fa'` for Persian and `'en'` to go back.

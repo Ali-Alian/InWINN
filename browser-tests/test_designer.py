@@ -33,8 +33,21 @@ def panel(page):
     return page.locator(".design-panel")
 
 
-def choose(page, name):
-    panel(page).get_by_text(name, exact=True).click()
+def part(page, name):
+    """One part of the side panel: Design, Door color or Frame color."""
+    return panel(page).get_by_role("group", name=name)
+
+
+def choose_design(page, number):
+    part(page, "Design").locator(".design-item").nth(number - 1).click()
+
+
+def choose(page, name, where="Door color"):
+    part(page, where).get_by_role("button", name=name, exact=True).click()
+
+
+def chosen(page, where):
+    return part(page, where).locator("[aria-pressed=true]")
 
 
 def colors(customer):
@@ -44,13 +57,17 @@ def colors(customer):
     return [photo] + [wood for wood in woods if wood["texture_url"].startswith("#")][:2]
 
 
-def save(page, **form):
+def open_form(page):
+    page.get_by_role("button", name="Continue to request").click()
+
+
+def save(page, button="Send Request", **form):
     """Opens the request form, fills it in and sends it."""
-    page.get_by_role("button", name="Save Project").click()
+    open_form(page)
     form = {"company_name": "Doors & Co", "client_full_name": "Test Customer", "client_phone": "+971501234567", **form}
     for name, text in form.items():
         page.locator(f".popup-container [name={name}]").fill(text)
-    page.locator(".popup-container").get_by_role("button", name="Save Project").click()
+    page.locator(".popup-container").get_by_role("button", name=button).click()
 
 
 # Side panel and request form
@@ -58,32 +75,32 @@ def save(page, **form):
 def test_every_choice_arrives_at_inwinn(page, customer, designer, dialogs):
     photo, plain, _ = colors(customer)
     designer()
-    choose(page, "Design 7")
+    choose_design(page, 7)
     choose(page, photo["name"])
-    panel(page).get_by_role("button", name="Frame").click()
-    choose(page, plain["name"])
-    panel(page).get_by_role("slider").fill("0.15")
-    page.get_by_role("button", name="Save Project").click()
+    choose(page, plain["name"], "Frame color")
+    open_form(page)
     page.get_by_label("Delivery", exact=True).check()
     page.get_by_role("button", name="Cancel").click()  # the choices must still be there after closing the form
-    page.get_by_role("button", name="Save Project").click()
+    open_form(page)
     page.get_by_label("Delivery", exact=True).check()
     form = {
         "name": "برج دبي", "company_name": "Doors & Co", "client_full_name": "Test Customer", "client_phone": "+971501234567",
-        "quantity": "8", "door_width": "0.9", "door_height": "2.1", "door_thickness": "0.05", "delivery_address": "1 Test Street",
+        "quantity": "8", "delivery_address": "1 Test Street",
     }
     for name, text in form.items():
         page.locator(f".popup-container [name={name}]").fill(text)
-    page.locator(".popup-container").get_by_role("button", name="Save Project").click()
+    for label, size in [("Width", "90 cm"), ("Height", "220 cm"), ("Thickness", "4 cm"), ("Frame depth", "20 cm")]:
+        page.get_by_label(label, exact=True).select_option(size)
+    page.locator(".popup-container").get_by_role("button", name="Send Request").click()
     expect(page).to_have_url("/dashboard")
     expect(page.get_by_role("heading", name="برج دبي")).to_be_visible()
     assert dialogs == ["Project saved successfully! Redirecting to dashboard..."]
 
     [request] = customer.requests()
     expected = {
-        **form, "quantity": 8, "door_width": 0.9, "door_height": 2.1, "door_thickness": 0.05, "delivery_method": "delivery",
+        **form, "quantity": 8, "door_width": 0.9, "door_height": 2.2, "door_thickness": 0.04, "delivery_method": "delivery",
         "door_design_id": 7, "wood_id": photo["id"], "door_color_url": photo["texture_url"],
-        "frame_color_url": plain["texture_url"], "frame_thickness": 0.15, "status": "pending",
+        "frame_color_url": plain["texture_url"], "frame_thickness": 0.2, "status": "pending",
     }
     assert {key: request[key] for key in expected} == expected
 
@@ -91,45 +108,39 @@ def test_every_choice_arrives_at_inwinn(page, customer, designer, dialogs):
 def test_the_list_of_designs(page, designer):
     designer()
     for number in range(1, 17):
-        choose(page, f"Design {number}")
-        expect(panel(page).get_by_text(f"Design {number} / 16")).to_be_visible()
-        expect(panel(page).locator(".design-item.selected")).to_have_attribute("title", f"Design {number}")
-
-
-def test_the_arrows_go_round(page, designer):
-    designer()
-    back, forward = panel(page).get_by_role("button", name="‹"), panel(page).get_by_role("button", name="›")
-    back.click()
-    expect(panel(page).get_by_text("Design 16 / 16")).to_be_visible()
-    forward.click()
-    forward.click()
-    expect(panel(page).get_by_text("Design 2 / 16")).to_be_visible()
+        choose_design(page, number)
+        expect(chosen(page, "Design")).to_have_count(1)
+        expect(chosen(page, "Design")).to_contain_text(f"D{number} ")
 
 
 def test_the_chosen_color_is_marked(page, customer, designer):
     designer()
     for color in colors(customer):
         choose(page, color["name"])
-        expect(panel(page).locator(".wood-item.selected")).to_have_text(color["name"])
-    panel(page).get_by_role("button", name="Frame").click()
-    expect(panel(page).locator(".wood-item.selected")).to_have_count(0)  # the frame has its own color
-    choose(page, colors(customer)[1]["name"])
-    expect(panel(page).locator(".wood-item.selected")).to_have_text(colors(customer)[1]["name"])
+        expect(chosen(page, "Door color")).to_have_text(color["name"])
+    frame = colors(customer)[1]["name"]
+    choose(page, frame, "Frame color")
+    expect(chosen(page, "Frame color")).to_have_text(frame)
+    expect(chosen(page, "Door color")).to_have_text(colors(customer)[2]["name"])  # the frame has its own color
 
 
-def test_the_size_goes_into_the_form(page, designer):
+def test_a_new_request_starts_with_the_standard_size(page, customer, designer):
     designer()
-    panel(page).get_by_role("button", name="Size").click()
-    for index, size in enumerate(["0.9", "2.1", "0.05"]):
-        panel(page).get_by_role("spinbutton").nth(index).fill(size)
-    page.get_by_role("button", name="Save Project").click()
-    for name, size in [("door_width", "0.9"), ("door_height", "2.1"), ("door_thickness", "0.05")]:
-        expect(page.locator(f".popup-container [name={name}]")).to_have_value(size)
+    save(page)
+    expect(page).to_have_url("/dashboard")
+    [request] = customer.requests()
+    assert [request[name] for name in ("door_width", "door_height", "door_thickness", "frame_thickness")] == [0.8, 2.1, 0.045, 0.15]
+
+
+def test_an_old_size_stays_until_somebody_changes_it(page, customer, designer):
+    designer(customer.send_request(door_width=1.5, door_height=2.2))
+    save(page, "Save Changes")
+    expect(page).to_have_url("/dashboard")
+    assert [customer.requests()[0][name] for name in ("door_width", "door_height")] == [1.5, 2.2]
 
 
 @pytest.mark.parametrize("field, text", [
     ("company_name", ""), ("client_full_name", ""), ("client_phone", ""), ("quantity", "0"), ("quantity", "11"),
-    ("door_width", "0"), ("door_width", "6"), ("door_height", "6"), ("door_thickness", "0.6"),
 ])
 def test_the_form_refuses(page, customer, designer, field, text):
     designer()
@@ -151,10 +162,10 @@ def test_the_form_refuses_only_spaces(page, customer, designer, field, message):
 
 def test_delivery_needs_an_address(page, customer, designer):
     designer()
-    page.get_by_role("button", name="Save Project").click()
+    open_form(page)
     expect(page.locator("[name=delivery_address]")).to_have_count(0)
     page.get_by_label("Delivery", exact=True).check()
-    save_button = page.locator(".popup-container").get_by_role("button", name="Save Project")
+    save_button = page.locator(".popup-container").get_by_role("button", name="Send Request")
     for name in ("company_name", "client_full_name", "client_phone", "delivery_address"):
         page.locator(f".popup-container [name={name}]").fill("   " if name == "delivery_address" else "Text")
     save_button.click()
@@ -172,7 +183,7 @@ def test_an_empty_name_becomes_the_company_name(page, customer, designer):
 @known_bug("every new request starts with the name \"New Door Design\"")
 def test_the_name_starts_empty(page, designer):
     designer()
-    page.get_by_role("button", name="Save Project").click()
+    open_form(page)
     expect(page.locator(".popup-container [name=name]")).to_have_value("", timeout=3000)
 
 
@@ -181,10 +192,10 @@ def test_edit_a_request(page, customer, designer, dialogs):
     request = customer.send_request(door_design_id=5, wood_id=plain["id"], door_color_url=plain["texture_url"])
     designer(request)
     expect(page.get_by_role("heading", name="Hotel")).to_be_visible()
-    expect(panel(page).get_by_text("Design 5 / 16")).to_be_visible()
-    expect(panel(page).locator(".wood-item.selected")).to_have_text(plain["name"])
-    choose(page, "Design 6")
-    save(page, name="Hotel 2")
+    expect(chosen(page, "Design")).to_contain_text("D5 ")
+    expect(chosen(page, "Door color")).to_have_text(plain["name"])
+    choose_design(page, 6)
+    save(page, "Save Changes", name="Hotel 2")
     expect(page).to_have_url("/dashboard")
     assert dialogs == ["Project updated successfully!"]
     [edited] = customer.requests()
@@ -195,7 +206,7 @@ def test_edit_a_request(page, customer, designer, dialogs):
 @known_bug("editing a request opens an empty form, with quantity 1 and pickup")
 def test_the_form_shows_the_saved_values(page, customer, designer):
     designer(customer.send_request(quantity=8, delivery_method="delivery", delivery_address="1 Test Street"))
-    page.get_by_role("button", name="Save Project").click()
+    open_form(page)
     for name, text in [("company_name", "Doors & Co"), ("quantity", "8"), ("delivery_address", "1 Test Street")]:
         expect(page.locator(f".popup-container [name={name}]")).to_have_value(text, timeout=3000)
 
@@ -214,7 +225,7 @@ def test_a_failed_save_keeps_the_form_open(page, customer, designer, dialogs, pr
     for _ in range(10):
         customer.send_request()  # in another window, so this one does not know that the account is full
     save(page)
-    expect(page.locator(".popup-container").get_by_role("button", name="Save Project")).to_be_enabled()
+    expect(page.locator(".popup-container").get_by_role("button", name="Send Request")).to_be_enabled()
     expect(page.locator(".popup-container [name=company_name]")).to_have_value("Doors & Co")
     assert dialogs == ["Failed to save project: Maximum 10 projects allowed per user."]
     problems.clear()
@@ -227,7 +238,6 @@ def test_back_to_the_dashboard(page, customer, designer):
     assert customer.requests() == []
 
 
-@known_bug("the style of the login page stretches the buttons on other pages")
 def test_the_back_button_is_not_stretched(page, designer):
     designer()
     assert page.get_by_role("button", name="Back to Dashboard").bounding_box()["width"] < 300
@@ -243,7 +253,7 @@ def difference(one, two):
 
 def picture(page):
     """A picture of the 3D view, without the texts on top, taken when nothing moves or loads any more."""
-    page.add_style_tag(content="canvas ~ * { visibility: hidden !important }")
+    page.add_style_tag(content=".room-message { visibility: hidden !important }")
     page.wait_for_load_state("networkidle")
     before = None
     for _ in range(40):
@@ -264,13 +274,11 @@ def test_the_door_changes_with_every_choice(page, customer, designer):
     pictures["plain color"] = picture(page)
     choose(page, photo["name"])
     pictures["photo color"] = picture(page)
-    panel(page).get_by_role("button", name="Frame").click()
-    choose(page, plain["name"])
+    choose(page, plain["name"], "Frame color")
     pictures["frame color"] = picture(page)
-    panel(page).get_by_role("button", name="Door").click()
-    choose(page, "Design 16")
+    choose_design(page, 16)
     pictures["design"] = picture(page)
-    expect(page.get_by_text("3D Scene Error")).to_have_count(0)
+    expect(page.get_by_text("The 3D room could not be shown")).to_have_count(0)
     names = list(pictures)
     changes = {after: difference(pictures[before], pictures[after]) for before, after in zip(names, names[1:])}
     assert min(changes.values()) > 1, changes
@@ -280,7 +288,7 @@ def test_every_design_gives_another_picture(page, designer):
     designer()
     pictures = []
     for number in range(1, 17):
-        choose(page, f"Design {number}")
+        choose_design(page, number)
         pictures.append(picture(page))
     for one in range(16):
         for two in range(one):
@@ -314,7 +322,9 @@ def test_every_file_of_the_designer_exists():
     """The names are in webAssets.json, which the script in tools/web-assets writes."""
     def names(part):
         return [name for value in part.values() for name in (names(value) if isinstance(value, dict) else [value])]
-    files = names(json.loads(WEB_ASSETS.read_text()))
+    parts = json.loads(WEB_ASSETS.read_text())
+    del parts["strength"]  # numbers, not files
+    files = names(parts)
     assert len(files) > 20
     for file in files:
         answer = requests.get(f"{API}/design/web/{file}")
@@ -324,7 +334,7 @@ def test_every_file_of_the_designer_exists():
 
 def test_every_design_and_color_has_a_picture(page, designer):
     designer()
-    for kind in (".design-item", ".wood-item"):
+    for kind in (".design-item", ".color-item"):
         pictures = panel(page).locator(f"{kind} img")
         assert pictures.count() > 0
         for picture in pictures.all():

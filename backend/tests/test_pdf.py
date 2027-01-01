@@ -28,7 +28,7 @@ def test_the_work_order(customer, admin):
         text = text_of(pdf.content)
         for expected in [
             f"#{request['id']}", "Hotel (north)", "Doors and Co", "Test Customer", "+971501234567", "0.9m W x 2.1m H x 0.05m T",
-            "8 doors", "Design 7", "#212121", "#FAFAFA", "DELIVERY", "1 Test Street",
+            "8 doors", "D7 Capsule", "#212121", "#FAFAFA", "DELIVERY", "1 Test Street",
         ]:
             assert expected in text
 

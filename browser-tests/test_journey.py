@@ -28,12 +28,12 @@ def test_from_registering_to_the_answer(page, new_context, admin):
 
     log_in(page, email)
     page.get_by_role("button", name="Create Project").click()
-    page.locator(".design-panel").get_by_text("Design 12", exact=True).click()
-    page.get_by_role("button", name="Save Project").click()
+    page.locator(".design-panel").get_by_role("button", name="D12 Arch").click()
+    page.get_by_role("button", name="Continue to request").click()
     form = page.locator(".popup-container")
     for name, text in {"name": "Tower", "company_name": "Builders", "client_full_name": "Hotel Builder", "client_phone": "+971501234567"}.items():
         form.locator(f"[name={name}]").fill(text)
-    form.get_by_role("button", name="Save Project").click()
+    form.get_by_role("button", name="Send Request").click()
     expect(page.get_by_text("Pending Approval")).to_be_visible()
 
     inwinn = new_context().new_page()

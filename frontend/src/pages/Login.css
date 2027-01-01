@@ -75,7 +75,7 @@
 }
 
 /* Button */
-button {
+:where(.login-container, .forget-password-container, .auth-container) button {
   width: 100%;
   padding: 0.8rem;
   background: #2563eb;
@@ -88,15 +88,15 @@ button {
   transition: background 0.2s ease, transform 0.05s ease;
 }
 
-button:hover:not(:disabled) {
+:where(.login-container, .forget-password-container, .auth-container) button:hover:not(:disabled) {
   background: #1e4ed8;
 }
 
-button:active:not(:disabled) {
+:where(.login-container, .forget-password-container, .auth-container) button:active:not(:disabled) {
   transform: scale(0.98);
 }
 
-button:disabled {
+:where(.login-container, .forget-password-container, .auth-container) button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }

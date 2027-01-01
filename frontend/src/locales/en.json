@@ -9,5 +9,23 @@
     "submitting": "Logging in...",
     "noAccount": "Don't have an account?",
     "register": "Register here"
+  },
+  "designer": {
+    "back": "Back to Dashboard",
+    "title": "Choose your door",
+    "loading": "Loading the designer...",
+    "loadingRoom": "Preparing the room",
+    "sceneError": "The 3D room could not be shown. Please refresh the page.",
+    "loadError": "Could not load design data. Returning to dashboard.",
+    "saved": "Project saved successfully! Redirecting to dashboard...",
+    "updated": "Project updated successfully!",
+    "design": "Design",
+    "doorColor": "Door color",
+    "frameColor": "Frame color",
+    "send": "Continue to request",
+    "yourChoice": "Your choice",
+    "door": "Door",
+    "frame": "Frame",
+    "hint": "Drag to look around, scroll or pinch to zoom"
   }
 }

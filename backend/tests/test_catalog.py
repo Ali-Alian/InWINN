@@ -53,7 +53,7 @@ def test_delete_a_color_in_use(admin, customer, db):
 
 def test_all_16_designs_are_in_the_catalog(customer):
     names = {design["id"]: design["name"] for design in customer.get("/api/designs/door").json()}
-    assert {number: names.get(number) for number in range(1, 17)} == {number: f"Design {number}" for number in range(1, 17)}
+    assert all(names[number].startswith(f"D{number} ") for number in range(1, 17))  # the number in the name is the number in the 3D model
 
 
 def test_every_color_picture_exists(client, customer):

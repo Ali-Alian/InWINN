@@ -35,9 +35,38 @@
     "Wood4.jpg": "Wood4-swatch.347ee6bf08.webp",
     "Wood5.jpg": "Wood5-swatch.9737c10941.webp"
   },
-  "floor": {
-    "map": "floor-Color.e944bc91b0.webp",
-    "normalMap": "floor-NormalGL.beadd51e00.webp",
-    "roughnessMap": "floor-Roughness.d0db2d88ed.webp"
+  "doorLight": {
+    "1": "light-1.b5ba8f61f6.webp",
+    "2": "light-2.3c574b7435.webp",
+    "3": "light-3.af44c34320.webp",
+    "4": "light-4.b48db215b4.webp",
+    "5": "light-5.12acdaf551.webp",
+    "6": "light-6.f3dd4bac22.webp",
+    "7": "light-7.c1e42fd9f7.webp",
+    "8": "light-8.6091cb3d84.webp",
+    "9": "light-9.2f262dd0f3.webp",
+    "10": "light-10.75a9787eb8.webp",
+    "11": "light-11.928a267ffd.webp",
+    "12": "light-12.7065d42238.webp",
+    "13": "light-13.0d684ef60a.webp",
+    "14": "light-14.d4999f329d.webp",
+    "15": "light-15.b4f57306bb.webp",
+    "16": "light-16.6f10750581.webp"
+  },
+  "room": {
+    "shapes": "room.8309676bac.glb",
+    "walls": "room-walls.91d9f5ae75.webp",
+    "furniture": "room-furniture.8054ef3633.webp",
+    "floor": "room-floor.eb64365bea.webp",
+    "floor-wood": "room-floor-wood.48c1d8b873.webp",
+    "around": "room-around.8a01013661.webp"
+  },
+  "strength": {
+    "walls": 0.8,
+    "furniture": 0.8,
+    "floor": 1.6,
+    "soft": 0.8,
+    "around": 8,
+    "doors": 1.5067
   }
 }

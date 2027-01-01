@@ -1,6 +1,6 @@
 # Small files for the website
 
-The originals in `backend/design` are large, 41 MB for the doors alone. This script makes the small versions that the website loads: one file with the shapes of all doors, the wood photos, and a picture of every design.
+The originals in `backend/design` are large, 41 MB for the doors alone. This script makes the small versions that the website loads: one file with the shapes of all doors, the wood photos, a picture of every design, and the hallway with its light from `backend/design/room` (made by [tools/room](../room/README.md)).
 
 Run it after changing a door or a wood photo. You need Docker Desktop. In the main project folder:
 
@@ -19,13 +19,12 @@ It takes about a minute. Then commit `backend/design/web` and `frontend/src/webA
 ## Add a door
 
 1. Add the door to `backend/design/new_set.glb`, in the same place and size as the other doors, and call it `d_17`.
-2. Run the command above.
-3. Add the design to the database: open http://localhost:8000/docs, log in as admin and send `{"name": "Design 17"}` with `POST /api/designs/door`.
+2. Calculate its light with [tools/room](../room/README.md), then run the command above.
+3. Add the design to the database: open http://localhost:8000/docs, log in as admin and send `{"name": "D17 Name"}` with `POST /api/designs/door`.
 
 ## Where the other files in `frontend/public` come from
 
 - `draco/`: unpacks the door file. From three.js 0.158, Apache License 2.0.
-- `lighting/`: a half-size copy of "Venice Sunset" from Poly Haven, free to use (CC0).
-- `fonts/`: from three.js 0.158, with their own license.
+- `fonts/`: Vazirmatn from Fontsource 6.0.2, for English, Arabic and Persian. SIL Open Font License.
 
 To replace one of these, give the new file a new name, because browsers keep the old one for a month.

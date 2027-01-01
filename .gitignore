@@ -57,3 +57,6 @@ important_info.txt
 
 # Screenshots of failed browser tests
 browser-tests/results/
+
+# Trial picture of the hallway
+tools/room/look.png

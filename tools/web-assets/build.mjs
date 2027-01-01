@@ -21,7 +21,7 @@ const design = path.join(root, 'backend/design')
 const web = path.join(design, 'web')
 fs.mkdirSync(web, { recursive: true })
 
-const manifest = { doors: '', designs: {}, photos: {}, swatches: {}, floor: {} }
+const manifest = { doors: '', designs: {}, photos: {}, swatches: {}, doorLight: {}, room: {}, strength: {} }
 const saved = []
 
 // The name contains a fingerprint of the content. A changed file gets a new name,
@@ -55,7 +55,7 @@ manifest.doors = save('doors.glb', Buffer.from(await io.writeBinary(doors)))
 
 // Wood photos for doors and frames, and a small one of each for the color list
 const colors = fs.readdirSync(path.join(design, 'colors'))
-  .filter((file) => /\.(jpe?g|png)$/i.test(file) && !file.startsWith('Wood049_')) // those are the floor
+  .filter((file) => /\.(jpe?g|png)$/i.test(file) && !file.startsWith('Wood049_')) // those are not wood for doors
 for (const file of colors) {
   const { name } = path.parse(file)
   // The grain of Wood049 runs sideways in the photo
@@ -67,15 +67,21 @@ for (const file of colors) {
 const plainWood = await sharp(path.join(design, 'Wood058_2K-JPG_Color.jpg')).resize(1024, 2048).webp({ quality: 75 }).toBuffer()
 manifest.photos.default = save('default.webp', plainWood)
 
-// Floor of the room
-for (const [use, name] of Object.entries({ map: 'Color', normalMap: 'NormalGL', roughnessMap: 'Roughness' })) {
-  manifest.floor[use] = save(`floor-${name}.webp`,
-    await sharp(path.join(design, `colors/Wood049_2K-JPG_${name}.jpg`)).resize(1024).webp({ quality: 75 }).toBuffer())
+// The hallway and its light, made by tools/room
+const room = path.join(design, 'room')
+const hallway = await io.read(path.join(room, 'room.glb'))
+await hallway.transform(prune({ keepAttributes: true }), draco({ quantizePosition: 14, quantizeTexcoord: 14, quantizeColor: 12 }))
+manifest.room = { shapes: save('room.glb', Buffer.from(await io.writeBinary(hallway))) }
+for (const name of ['walls', 'furniture', 'floor', 'floor-wood', 'around']) {
+  manifest.room[name] = save(`room-${name}.webp`, fs.readFileSync(path.join(room, `${name}.webp`)))
 }
+// How bright full white is in each picture of light
+manifest.strength = JSON.parse(fs.readFileSync(path.join(room, 'strength.json')))
 
 // A picture of every design for the catalog
 for (const name of Object.keys(shapes).filter((name) => /^d_\d+$/.test(name))) {
   const number = name.slice(2)
+  manifest.doorLight[number] = save(`light-${number}.webp`, fs.readFileSync(path.join(design, `room/light-${name}.webp`)))
   manifest.designs[number] = save(`design-${number}.webp`, await drawDoor(shapes, name, plainWood))
 }
 

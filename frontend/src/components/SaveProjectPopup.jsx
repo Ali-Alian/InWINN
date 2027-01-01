@@ -1,6 +1,20 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
+import { FRAME_DEPTHS, HEIGHTS, inCentimeters, STANDARD_SIZE, THICKNESSES, WIDTHS } from '../doorSizes'
 import './SaveProjectPopup.css'
+
+// An older request can have a size that is not in the list any more. It stays selectable, so nothing changes by itself.
+function SizeField({ label, name, sizes, value, onChange }) {
+  const choices = sizes.includes(value) ? sizes : [value, ...sizes]
+  return (
+    <div className="form-field">
+      <label htmlFor={`popup-${name}`}>{label}</label>
+      <select id={`popup-${name}`} name={name} value={value} onChange={(e) => onChange(name, Number(e.target.value))}>
+        {choices.map((size) => <option key={size} value={size}>{inCentimeters(size)}</option>)}
+      </select>
+    </div>
+  )
+}
 
 function SaveProjectPopup({ project, onSave, onCancel }) {
   const [formData, setFormData] = useState({
@@ -9,9 +23,10 @@ function SaveProjectPopup({ project, onSave, onCancel }) {
     client_full_name: '',
     client_phone: '',
     quantity: 1,
-    door_width: project?.door_width || 1.5,
-    door_height: project?.door_height || 2.2,
-    door_thickness: project?.door_thickness || 0.05,
+    door_width: project?.door_width || STANDARD_SIZE.door_width,
+    door_height: project?.door_height || STANDARD_SIZE.door_height,
+    door_thickness: project?.door_thickness || STANDARD_SIZE.door_thickness,
+    frame_thickness: project?.frame_thickness || STANDARD_SIZE.frame_thickness,
     delivery_method: 'pickup',
     delivery_address: ''
   })
@@ -30,15 +45,14 @@ function SaveProjectPopup({ project, onSave, onCancel }) {
     }
   }
 
+  const setSize = (name, value) => setFormData((prev) => ({ ...prev, [name]: value }))
+
   const validate = () => {
     const newErrors = {}
     if (!formData.company_name.trim()) newErrors.company_name = 'Company name is required'
     if (!formData.client_full_name.trim()) newErrors.client_full_name = 'Client name is required'
     if (!formData.client_phone.trim()) newErrors.client_phone = 'Phone number is required'
     if (formData.quantity < 1 || formData.quantity > 10) newErrors.quantity = 'Quantity must be between 1 and 10'
-    if (formData.door_width <= 0 || formData.door_width > 5) newErrors.door_width = 'Width must be between 0 and 5 meters'
-    if (formData.door_height <= 0 || formData.door_height > 5) newErrors.door_height = 'Height must be between 0 and 5 meters'
-    if (formData.door_thickness <= 0 || formData.door_thickness > 0.5) newErrors.door_thickness = 'Thickness must be between 0 and 0.5 meters'
     if (formData.delivery_method === 'delivery' && !formData.delivery_address.trim()) newErrors.delivery_address = 'Delivery address is required'
     
     setErrors(newErrors)
@@ -79,7 +93,7 @@ function SaveProjectPopup({ project, onSave, onCancel }) {
     <div className="popup-overlay" onClick={handleOverlayClick}>
       <div className="popup-container" onClick={(e) => e.stopPropagation()}>
         <div className="popup-header">
-          <h2>Save Project</h2>
+          <h2>Your Request</h2>
           <button 
             type="button"
             className="popup-close" 
@@ -92,9 +106,9 @@ function SaveProjectPopup({ project, onSave, onCancel }) {
         
         <form onSubmit={handleSubmit} className="popup-form">
           <div className="form-section">
-            <h3>Project Information</h3>
+            <h3>Request Name</h3>
             <div className="form-field">
-              <label htmlFor="popup-name">Project Name (optional)</label>
+              <label htmlFor="popup-name">Name (optional)</label>
               <input
                 id="popup-name"
                 type="text"
@@ -176,58 +190,12 @@ function SaveProjectPopup({ project, onSave, onCancel }) {
           </div>
 
           <div className="form-section">
-            <h3>Door Dimensions</h3>
+            <h3>Door Size</h3>
             <div className="form-row">
-              <div className="form-field">
-                <label htmlFor="popup-width">Width (m) *</label>
-                <input
-                  id="popup-width"
-                  type="number"
-                  name="door_width"
-                  value={formData.door_width}
-                  onChange={handleChange}
-                  step="0.01"
-                  min="0.1"
-                  max="5"
-                  required
-                  className={errors.door_width ? 'error' : ''}
-                />
-                {errors.door_width && <span className="error-text">{errors.door_width}</span>}
-              </div>
-
-              <div className="form-field">
-                <label htmlFor="popup-height">Height (m) *</label>
-                <input
-                  id="popup-height"
-                  type="number"
-                  name="door_height"
-                  value={formData.door_height}
-                  onChange={handleChange}
-                  step="0.01"
-                  min="0.1"
-                  max="5"
-                  required
-                  className={errors.door_height ? 'error' : ''}
-                />
-                {errors.door_height && <span className="error-text">{errors.door_height}</span>}
-              </div>
-
-              <div className="form-field">
-                <label htmlFor="popup-thickness">Thickness (m) *</label>
-                <input
-                  id="popup-thickness"
-                  type="number"
-                  name="door_thickness"
-                  value={formData.door_thickness}
-                  onChange={handleChange}
-                  step="0.001"
-                  min="0.01"
-                  max="0.5"
-                  required
-                  className={errors.door_thickness ? 'error' : ''}
-                />
-                {errors.door_thickness && <span className="error-text">{errors.door_thickness}</span>}
-              </div>
+              <SizeField label="Width" name="door_width" sizes={WIDTHS} value={formData.door_width} onChange={setSize} />
+              <SizeField label="Height" name="door_height" sizes={HEIGHTS} value={formData.door_height} onChange={setSize} />
+              <SizeField label="Thickness" name="door_thickness" sizes={THICKNESSES} value={formData.door_thickness} onChange={setSize} />
+              <SizeField label="Frame depth" name="frame_thickness" sizes={FRAME_DEPTHS} value={formData.frame_thickness} onChange={setSize} />
             </div>
           </div>
 
@@ -289,7 +257,7 @@ function SaveProjectPopup({ project, onSave, onCancel }) {
               disabled={loading} 
               className="btn-primary"
             >
-              {loading ? 'Saving...' : 'Save Project'}
+              {loading ? 'Sending...' : project?.id ? 'Save Changes' : 'Send Request'}
             </button>
           </div>
         </form>

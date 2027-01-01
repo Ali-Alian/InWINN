@@ -33,6 +33,18 @@ def test_original_material_is_hidden_but_not_deleted(customer, db):
     assert customer.get(f"/api/projects/{request['id']}").json() == request
 
 
+def test_clear_names_replace_only_the_old_ones(db):
+    command.downgrade(ALEMBIC, "0002")
+    assert [db.get(DoorDesign, 7).name, db.get(Wood, 2).name] == ["Design 7", "Light Oak"]
+    db.get(DoorDesign, 8).name = "Our own name"  # given by InWinn
+    db.commit()
+    command.upgrade(ALEMBIC, "head")
+    assert [db.get(DoorDesign, number).name for number in (7, 8)] == ["D7 Capsule", "Our own name"]
+    assert [db.get(Wood, number).name for number in (1, 2, 3, 5)] == ["Teak", "Walnut", "Oak", "Mahogany"]
+    db.get(DoorDesign, 8).name = "D8 Ribbon"
+    db.commit()
+
+
 def test_filling_the_catalog_again_changes_nothing(customer, db, capsys):
     request = customer.send_request()
     before = [(table, db.query(table).count()) for table in (Wood, DoorDesign)]

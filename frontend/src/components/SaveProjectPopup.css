@@ -4,13 +4,14 @@
   left: 0;
   width: 100vw;
   height: 100vh;
-  background: rgba(0, 0, 0, 0.85);
+  background: rgba(35, 42, 38, 0.55);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 2147483647; /* Maximum possible z-index in browsers */
   padding: 20px;
   box-sizing: border-box;
+  font-family: Vazirmatn, sans-serif;
 }
 
 .popup-container {
@@ -101,6 +102,7 @@
 .form-field input[type="text"],
 .form-field input[type="tel"],
 .form-field input[type="number"],
+.form-field select,
 .form-field textarea {
   width: 100%;
   padding: 10px 12px;
@@ -116,8 +118,8 @@
 .form-field input:focus,
 .form-field textarea:focus {
   outline: none;
-  border-color: #667eea;
-  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+  border-color: #232a26;
+  box-shadow: 0 0 0 3px rgba(35, 42, 38, 0.12);
 }
 
 .form-field input.error,
@@ -142,7 +144,7 @@
 
 .form-row {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 12px;
 }
 
@@ -179,14 +181,14 @@
 }
 
 .popup-actions .btn-primary {
-  background: #667eea;
+  background: #232a26;
   color: white;
 }
 
 .popup-actions .btn-primary:hover:not(:disabled) {
-  background: #5568d3;
+  background: #3a423d;
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+  box-shadow: 0 4px 12px rgba(35, 42, 38, 0.25);
 }
 
 .popup-actions .btn-secondary {
@@ -210,6 +212,6 @@
   }
   
   .form-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr 1fr;
   }
 }

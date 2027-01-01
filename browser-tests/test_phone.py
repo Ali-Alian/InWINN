@@ -38,7 +38,6 @@ def test_the_admin_panel(page, admin, log_in):
     assert fits(page)
 
 
-@known_bug("on a phone the 3D view is only 40 pixels wide")
 def test_the_3d_view_is_big_enough(page, customer, log_in):
     log_in(customer)
     page.goto("/designer")
