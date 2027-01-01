@@ -1,11 +1,11 @@
 from fastapi import APIRouter, BackgroundTasks, Body, Depends, HTTPException, status
 from fastapi.exceptions import RequestValidationError
 from pydantic import ValidationError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 from typing import List
 from app.config import settings
 from app.database import get_db
-from app.models import DoorDesign, FrameDesign, Model3D, Project, User, Wood
+from app.models import DoorDesign, FrameDesign, Model3D, Project, User, Wood, color_name
 from app.schemas import ProjectCreate, ProjectResponse
 from app.security import get_current_active_user
 from app.utils import send_automated_email
@@ -80,7 +80,7 @@ def create_project(project: ProjectCreate, emails: BackgroundTasks, current_user
             f"{db_project.company_name} sent a new request.\n\n"
             f"Request: #{db_project.id} ({db_project.name})\n"
             f"Contact: {db_project.client_full_name}, {db_project.client_phone}\n"
-            f"Door: {db_project.door_design_name}, {db_project.door_color_name}\n"
+            f"Door: {db_project.door_design.name}, {color_name(db_project.door_color, db_project.door_color_url)}\n"
             f"Quantity: {db_project.quantity}\n\n"
             f"Answer it in the admin panel:\n{settings.FRONTEND_URL}/admin",
         )
@@ -89,7 +89,9 @@ def create_project(project: ProjectCreate, emails: BackgroundTasks, current_user
 
 @router.get("/", response_model=List[ProjectResponse])
 def get_projects(current_user: User = Depends(get_current_active_user), db: Session = Depends(get_db)):
-    return visible_requests(current_user, db).order_by(Project.id).all()
+    return visible_requests(current_user, db).order_by(Project.id).options(
+        selectinload(Project.door_design), selectinload(Project.door_color), selectinload(Project.frame_color),
+    ).all()
 
 
 @router.get("/{project_id}", response_model=ProjectResponse)

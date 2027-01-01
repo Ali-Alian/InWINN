@@ -7,6 +7,7 @@ import sys
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from sqlalchemy import text
+from app.catalog import COLORS, design_rows
 from app.database import SessionLocal
 from app.models import Wood, DoorDesign, FrameDesign
 
@@ -22,14 +23,11 @@ woods = [
     {"name": "Black", "texture_url": "#212121"},
     {"name": "White", "texture_url": "#FAFAFA"},
 ]
-woods = [{"id": number, **wood} for number, wood in enumerate(woods, 1)]
-# The id of a design is its number in the 3D model: design 1 is the mesh d_1
-design_names = [
-    "Column", "Oval", "Woven", "Bubbles", "Half Moon", "Medallion", "Capsule", "Ribbon",
-    "Wave", "Five Panel", "Twin Arch", "Arch", "Diamond", "Ladder", "Six Panel", "Two Panel",
-    "Inlay",
+woods = [
+    {"id": number, **wood, "name_ar": COLORS[wood["name"]][0], "name_fa": COLORS[wood["name"]][1]}
+    for number, wood in enumerate(woods, 1)
 ]
-door_designs = [{"id": number, "name": f"D{number} {name}"} for number, name in enumerate(design_names, 1)]
+door_designs = [dict(zip(("id", "name", "name_ar", "name_fa"), row)) for row in design_rows()]
 frame_designs = [{"id": 1, "name": "Standard Frame"}]
 
 with SessionLocal() as db:

@@ -1,9 +1,11 @@
 from fastapi import FastAPI
-from fastapi.exceptions import RequestValidationError
+from fastapi.exception_handlers import http_exception_handler
+from fastapi.exceptions import HTTPException, RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from app.config import settings
+from app.language import language_of, say
 from app.routers import auth, projects, woods, designs, admin, models as models_router, export
 import mimetypes
 import os
@@ -22,11 +24,20 @@ app.add_middleware(
 @app.exception_handler(RequestValidationError)
 def explain_wrong_values(request, error):
     """One readable sentence, as in all other error answers, so that the website can show it."""
+    language = language_of(request)
+    if language != "en":  # the sentences below exist only in English
+        return JSONResponse(status_code=422, content={"detail": say("Please check what you have entered.", language)})
     sentences = []
     for item in error.errors():
         field = [str(part).replace("_", " ") for part in item["loc"] if part != "body"][-1:]
         sentences.append(": ".join([*field, item["msg"].removeprefix("Value error, ")]))
     return JSONResponse(status_code=422, content={"detail": ". ".join(sentences)})
+
+
+@app.exception_handler(HTTPException)
+async def explain_in_the_right_language(request, error):
+    error.detail = say(error.detail, language_of(request))
+    return await http_exception_handler(request, error)
 
 
 # --- ROUTERS ---

@@ -40,6 +40,13 @@ People stay logged in for 7 days (`LOGIN_DAYS`). The old setting `ACCESS_TOKEN_E
 docker compose -f docker-compose.dev.yml exec backend python scripts/create_admin.py
 ```
 
+## Languages and colors of the website
+
+- `frontend/src/locales/`: every text on the screen, in `en.json`, `ar.json` and `fa.json`. All three files need the same entries.
+- `backend/app/locales/`: emails, error messages and the PDF. The English sentence is in the code, and `ar.json` and `fa.json` translate it.
+- The names of designs and colors are in the database, one column for each language.
+- `frontend/src/theme.css`: all colors of the website in one place.
+
 ## Run the tests
 
 One command tests the whole app. It needs Docker Desktop, but the app does not have to be running:

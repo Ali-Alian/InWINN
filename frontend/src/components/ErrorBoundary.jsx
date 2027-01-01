@@ -1,4 +1,5 @@
 import React from 'react'
+import i18n from '../i18n'
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -11,7 +12,6 @@ class ErrorBoundary extends React.Component {
   }
 
   componentDidCatch(error, errorInfo) {
-    // Only log to console, no "fetch" calls to port 7242
     console.error('ErrorBoundary caught an error:', error, errorInfo)
     this.props.onError?.()
   }
@@ -19,12 +19,9 @@ class ErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return this.props.fallback || (
-        <div style={{ padding: '20px', color: 'red', textAlign: 'center' }}>
-            <h3>Something went wrong.</h3>
-            <p>{this.state.error?.message}</p>
-            <button onClick={() => window.location.reload()} style={{marginTop: '10px', padding: '8px 16px', cursor: 'pointer'}}>
-                Reload Page
-            </button>
+        <div className="empty" role="alert">
+          <p>{i18n.t('app.broken')}</p>
+          <button type="button" className="button" onClick={() => window.location.reload()}>{i18n.t('app.reload')}</button>
         </div>
       )
     }

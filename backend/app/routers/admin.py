@@ -4,6 +4,7 @@ from sqlalchemy import func
 from typing import Literal, Optional
 from datetime import datetime, timezone
 from pydantic import BaseModel
+from app.language import say
 from app.security import get_current_admin_user
 from app.database import get_db
 from app.models import User, Project, Wood, DoorDesign, FrameDesign, Model3D
@@ -80,11 +81,16 @@ def update_project_status(
     db.commit()
     db.refresh(project)
 
-    text = f"Hello {project.user.full_name},\n\nYour request #{project.id} ({project.name}) has been "
-    text += "approved for production.\n" if answer.status == "approved" else "rejected.\n"
+    language, approved = project.user.language, answer.status == "approved"
+    text = say("Hello {name},", language, name=project.user.full_name) + "\n\n"
+    text += say(
+        "Your request #{number} ({name}) has been approved for production." if approved else "Your request #{number} ({name}) has been rejected.",
+        language, number=project.id, name=project.name,
+    ) + "\n"
     if answer.comment:
-        text += f"\n{'Comment' if answer.status == 'approved' else 'Reason'}: {answer.comment}\n"
-    emails.add_task(send_automated_email, project.user.email, f"Your request #{project.id}: {answer.status}", text)
+        text += "\n" + say("Comment: {text}" if approved else "Reason: {text}", language, text=answer.comment) + "\n"
+    subject = say("Your request #{number}: approved" if approved else "Your request #{number}: rejected", language, number=project.id)
+    emails.add_task(send_automated_email, project.user.email, subject, text)
     return project
 
 def customer(user_id: int, db: Session) -> User:

@@ -122,26 +122,29 @@ def problems():
     return []
 
 
-@pytest.fixture
-def dialogs():
-    """The text of every alert and question box. They are answered with OK."""
-    return []
+def answer(page, button):
+    """Clicks a button in the question box and returns the text of the question."""
+    box = page.get_by_role("dialog")
+    question = box.locator("p").inner_text()
+    box.get_by_role("button", name=button, exact=True).click()
+    expect(box).to_have_count(0)
+    return question
 
 
 @pytest.fixture(autouse=True)
-def watch(page, other_websites, problems, dialogs):
+def watch(page, other_websites, problems):
     def outside(route):
         other_websites.append(route.request.url)
         route.abort()
 
-    def answer(dialog):
-        dialogs.append(dialog.message)
+    def refuse(dialog):  # the app has its own boxes, see frontend/src/messages.js
+        problems.append(f"A box of the browser: {dialog.message}")
         dialog.accept()
 
     page.route(lambda url: not url.startswith((WEBSITE, API, "blob:", "data:")), outside)
     page.on("console", lambda message: problems.append(message.text) if message.type == "error" else None)
     page.on("pageerror", lambda error: problems.append(str(error)))
-    page.on("dialog", answer)
+    page.on("dialog", refuse)
     yield
     assert problems == []
     assert other_websites == []  # the app must not depend on other websites
@@ -156,5 +159,5 @@ def log_in(page):
         page.get_by_label("Password").fill(PASSWORD)
         page.get_by_role("button", name="Login").click()
         expect(page.get_by_role("heading", name="My Requests")).to_be_visible()
-        expect(page.get_by_text("Loading requests...")).to_have_count(0)
+        expect(page.get_by_text("Loading...")).to_have_count(0)
     return log_in

@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { useAuthStore } from '../store/authStore'
-import api, { download } from '../api/api'
-import { inCentimeters } from '../doorSizes'
+import { useTranslation } from 'react-i18next'
+import api, { download, errorText } from '../api/api'
+import DoorPicture from '../components/DoorPicture'
+import Modal from '../components/Modal'
+import Page from '../components/Page'
+import { dateOf, inCentimeters, nameOf, sizeOf } from '../format'
+import { ask, tell } from '../messages'
 import { isPlainColor, swatchUrl } from '../webAssets'
 import './AdminPanel.css'
 
 const PAGE_SIZE = 20
-const STATUSES = { pending: 'Pending', approved: 'Approved', rejected: 'Rejected', cancelled: 'Cancelled' }
-const reasonOf = (error) => error.response?.data?.detail || 'Please try again.'
+const STATUSES = ['pending', 'approved', 'rejected', 'cancelled']
 
 // Loads something from the API again whenever its address changes. reload() loads it once more.
 function useLoaded(address) {
@@ -18,7 +20,7 @@ function useLoaded(address) {
     let current = true // an answer that comes too late is ignored
     api.get(address)
       .then(({ data }) => current && setResult({ address, data }))
-      .catch((error) => current && setResult({ address, error: `Could not load this list. ${reasonOf(error)}` }))
+      .catch((error) => current && setResult({ address, error: errorText(error) }))
     return () => { current = false }
   }, [address, count])
   const reload = useCallback(() => setCount((number) => number + 1), [])
@@ -35,24 +37,32 @@ function usePages(address) {
 }
 
 function Pages({ page, pages, setPage }) {
+  const { t } = useTranslation()
   if (pages < 2) return null
   return (
     <div className="admin-pages">
-      <button className="btn-secondary" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button>
-      <span>Page {page} of {pages}</span>
-      <button className="btn-secondary" disabled={page === pages} onClick={() => setPage(page + 1)}>Next</button>
+      <button type="button" className="button second small" disabled={page === 1} onClick={() => setPage(page - 1)}>{t('admin.previous')}</button>
+      <span>{t('admin.page', { page, pages })}</span>
+      <button type="button" className="button second small" disabled={page === pages} onClick={() => setPage(page + 1)}>{t('admin.next')}</button>
     </div>
   )
 }
 
-function Message({ error }) {
-  return <p className={error ? 'admin-error' : 'admin-note'} role={error ? 'alert' : 'status'}>{error || 'Loading...'}</p>
+function Waiting({ error }) {
+  const { t } = useTranslation()
+  return error ? <div className="message wrong" role="alert">{error}</div> : <p className="empty" role="status">{t('app.loading')}</p>
 }
 
-function StatusModal({ request, answer, onClose, onDone }) {
+// On a phone every row becomes a card, and each cell shows the title of its column
+function Cell({ title, children }) {
+  return <td data-title={title}><div>{children}</div></td>
+}
+
+function AnswerForm({ request, answer, onClose, onDone }) {
   const [comment, setComment] = useState('')
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
+  const { t } = useTranslation()
   const approve = answer === 'approved'
 
   const handleSubmit = async (e) => {
@@ -62,89 +72,86 @@ function StatusModal({ request, answer, onClose, onDone }) {
       await api.patch(`/api/admin/projects/${request.id}/status`, { status: answer, comment: comment.trim() || null })
       onDone()
     } catch (err) {
-      setError(reasonOf(err))
+      setError(errorText(err))
       setSending(false)
     }
   }
 
   return (
-    <div className="modal-overlay">
-      <form className="modal-content" onSubmit={handleSubmit}>
-        <h3>{approve ? 'Approve Request' : 'Reject Request'}</h3>
-        <p>Are you sure you want to <strong>{approve ? 'approve' : 'reject'}</strong> request #{request.id}? This answer is final, and the customer gets it by email.</p>
-        <label htmlFor="answer-comment">{approve ? 'Comment for the customer (optional)' : 'Reason for the customer'}</label>
-        <textarea
-          id="answer-comment"
-          className="modal-textarea"
-          rows="4"
-          maxLength="2000"
-          placeholder={approve ? 'e.g., We start production on Monday.' : 'e.g., This design is sold out.'}
-          value={comment}
-          onChange={(e) => setComment(e.target.value)}
-        />
-        {error && <Message error={error} />}
+    <Modal title={t(approve ? 'admin.approveTitle' : 'admin.rejectTitle', { number: request.id })} onClose={onClose}>
+      <p>{t('admin.final')}</p>
+      <form onSubmit={handleSubmit}>
+        <div className="field">
+          <label htmlFor="answer-comment">{t(approve ? 'admin.comment' : 'admin.reason')}</label>
+          <textarea id="answer-comment" rows="4" maxLength="2000" value={comment} onChange={(e) => setComment(e.target.value)} />
+        </div>
+        {error && <div className="message wrong" role="alert">{error}</div>}
         <div className="modal-actions">
-          <button type="button" onClick={onClose} className="btn-secondary">Cancel</button>
-          <button type="submit" disabled={sending || (!approve && !comment.trim())} className={`btn-primary ${approve ? '' : 'btn-danger'}`}>
-            Confirm {approve ? 'Approval' : 'Rejection'}
+          <button type="button" className="button second" onClick={onClose}>{t('app.cancel')}</button>
+          <button type="submit" className={`button ${approve ? '' : 'danger'}`} disabled={sending || (!approve && !comment.trim())}>
+            {t(approve ? 'admin.approve' : 'admin.reject')}
           </button>
         </div>
       </form>
-    </div>
+    </Modal>
   )
 }
 
+// The name of a color, with the code of a plain one
+function Color({ color, address }) {
+  if (!address) return '-'
+  return <>{nameOf(color) || address.split('/').pop()}{isPlainColor(address) && <bdi dir="ltr"> {address}</bdi>}</>
+}
+
 function RequestRow({ request, onAnswer }) {
-  const handleDownload = async () => {
-    try {
-      await download(`/api/export/${request.id}/pdf`, `work_order_${request.id}.pdf`)
-    } catch {
-      alert('Failed to download the PDF. Please try again.')
-    }
-  }
+  const { t } = useTranslation()
+  const handleDownload = () => download(`/api/export/${request.id}/pdf`, `work_order_${request.id}.pdf`)
+    .catch(() => tell(t('app.pdfFailed'), { wrong: true }))
 
   return (
     <tr>
-      <td className="cell-id">
-        <strong>#{request.id}</strong><br />
-        <span className={`status-badge status-${request.status}`}>{STATUSES[request.status] || request.status}</span>
-        <small>{new Date(request.created_at).toLocaleDateString()}</small>
-      </td>
-      <td className="cell-info">
+      <Cell title={t('admin.request')}>
         <strong>{request.name}</strong>
-        <small>User: {request.user_email}</small>
-      </td>
-      <td>
-        <div>{request.company_name}</div>
+        <small><bdi dir="ltr">#{request.id}</bdi>, {dateOf(request.created_at)}</small>
+        <span className={`badge ${request.status}`}>{t(`status.${request.status}`)}</span>
+      </Cell>
+      <Cell title={t('admin.client')}>
+        <strong>{request.company_name}</strong>
         <div>{request.client_full_name}</div>
-        <div>{request.client_phone}</div>
-      </td>
-      <td>
-        <strong>{request.door_design_name || 'No design'}</strong>
-        <div>Door: {request.door_color_name || 'None'}</div>
-        <div>Frame: {request.frame_color_name || 'None'}</div>
-      </td>
-      <td>
-        <div className="qty-highlight">Qty: {request.quantity}</div>
-        <div>{[request.door_width, request.door_height, request.door_thickness].map(inCentimeters).join(' × ')}</div>
-        <div>Frame depth: {inCentimeters(request.frame_thickness)}</div>
-      </td>
-      <td>
-        {request.delivery_method === 'delivery' ? 'Delivery' : 'Pickup'}
-        {request.delivery_method === 'delivery' && <div className="address-text">{request.delivery_address}</div>}
-      </td>
-      <td>
-        <div className="row-actions">
+        <bdi dir="ltr">{request.client_phone}</bdi>
+        <small><bdi dir="ltr">{request.user_email}</bdi></small>
+      </Cell>
+      <Cell title={t('admin.door')}>
+        <div className="admin-door">
+          <DoorPicture request={request} />
+          <div>
+            <strong>{nameOf(request.door_design) || '-'}</strong>
+            <div>{t('admin.doorColor', { color: '' })}<Color color={request.door_color} address={request.door_color_url} /></div>
+            <div>{t('admin.frameColor', { color: '' })}<Color color={request.frame_color} address={request.frame_color_url} /></div>
+          </div>
+        </div>
+      </Cell>
+      <Cell title={t('admin.size')}>
+        <strong>{t('admin.quantity', { number: request.quantity })}</strong>
+        <div>{sizeOf(request)}</div>
+        <div>{t('admin.frameDepth', { size: inCentimeters(request.frame_thickness) })}</div>
+      </Cell>
+      <Cell title={t('admin.delivery')}>
+        {t(request.delivery_method === 'delivery' ? 'admin.deliver' : 'admin.pickup')}
+        {request.delivery_method === 'delivery' && <small>{request.delivery_address}</small>}
+      </Cell>
+      <Cell title={t('admin.actions')}>
+        <div className="admin-actions">
           {request.status === 'pending' && (
             <>
-              <button onClick={() => onAnswer(request, 'approved')} className="btn-small" title="Approve Request">Approve</button>
-              <button onClick={() => onAnswer(request, 'rejected')} className="btn-small btn-danger" title="Reject Request">Reject</button>
+              <button type="button" className="button small" onClick={() => onAnswer(request, 'approved')}>{t('admin.approve')}</button>
+              <button type="button" className="button second small danger" onClick={() => onAnswer(request, 'rejected')}>{t('admin.reject')}</button>
             </>
           )}
-          <button onClick={handleDownload} className="btn-secondary" title="Download PDF">PDF</button>
+          <button type="button" className="button second small" aria-label={t('dashboard.pdf')} onClick={handleDownload}>PDF</button>
         </div>
-        {request.rejection_reason && <small className="answer-comment">{request.rejection_reason}</small>}
-      </td>
+        {request.rejection_reason && <small><bdi>{request.rejection_reason}</bdi></small>}
+      </Cell>
     </tr>
   )
 }
@@ -152,15 +159,16 @@ function RequestRow({ request, onAnswer }) {
 function RequestList({ status }) {
   const list = usePages(`/api/admin/projects?status=${status}`)
   const [question, setQuestion] = useState(null) // the request that is being answered
+  const { t } = useTranslation()
 
-  if (!list.items) return <Message error={list.error} />
-  if (!list.items.length) return <p className="admin-note">No {STATUSES[status].toLowerCase()} requests.</p>
+  if (!list.items) return <Waiting error={list.error} />
+  if (!list.items.length) return <p className="card empty">{t('admin.none')}</p>
   return (
     <>
-      <div className="admin-table-container">
-        <table className="custom-projects-table">
+      <div className="card admin-table">
+        <table>
           <thead>
-            <tr><th>Request</th><th>Name</th><th>Client</th><th>Door</th><th>Size</th><th>Delivery</th><th>Actions</th></tr>
+            <tr>{['request', 'client', 'door', 'size', 'delivery', 'actions'].map((name) => <th key={name}>{t(`admin.${name}`)}</th>)}</tr>
           </thead>
           <tbody>
             {list.items.map((request) => (
@@ -170,18 +178,19 @@ function RequestList({ status }) {
         </table>
       </div>
       <Pages {...list} />
-      {question && <StatusModal {...question} onClose={() => setQuestion(null)} onDone={() => { setQuestion(null); list.reload() }} />}
+      {question && <AnswerForm {...question} onClose={() => setQuestion(null)} onDone={() => { setQuestion(null); list.reload() }} />}
     </>
   )
 }
 
 function Requests() {
   const [status, setStatus] = useState('pending')
+  const { t } = useTranslation()
   return (
     <>
-      <div className="admin-tabs status-tabs" role="group" aria-label="Status">
-        {Object.entries(STATUSES).map(([value, name]) => (
-          <button key={value} className={status === value ? 'active' : ''} aria-pressed={status === value} onClick={() => setStatus(value)}>{name}</button>
+      <div className="admin-statuses" role="group" aria-label={t('admin.status')}>
+        {STATUSES.map((value) => (
+          <button key={value} type="button" className="button second small" aria-pressed={status === value} onClick={() => setStatus(value)}>{t(`status.${value}`)}</button>
         ))}
       </div>
       <RequestList key={status} status={status} />
@@ -189,59 +198,66 @@ function Requests() {
   )
 }
 
+const NUMBERS = {
+  totalRequests: 'total_projects', totalUsers: 'total_users', activeUsers: 'active_users', doorDesigns: 'total_door_designs',
+  Colors: 'total_woods', frameDesigns: 'total_frame_designs', models: 'total_models',
+}
+
 function Statistics() {
   const { data: stats, error } = useLoaded('/api/admin/stats')
-  if (!stats) return <Message error={error} />
+  const { t } = useTranslation()
+  if (!stats) return <Waiting error={error} />
   return (
-    <div className="stats-grid">
-      <div className="stat-card"><h3>Total Users</h3><p className="stat-value">{stats.total_users}</p></div>
-      <div className="stat-card"><h3>Active Users</h3><p className="stat-value">{stats.active_users}</p></div>
-      <div className="stat-card"><h3>Total Requests</h3><p className="stat-value">{stats.total_projects}</p></div>
-      <div className="stat-card"><h3>Colors</h3><p className="stat-value">{stats.total_woods}</p></div>
-      <div className="stat-card"><h3>Door Designs</h3><p className="stat-value">{stats.total_door_designs}</p></div>
-      <div className="stat-card"><h3>Frame Designs</h3><p className="stat-value">{stats.total_frame_designs}</p></div>
-      <div className="stat-card"><h3>3D Models</h3><p className="stat-value">{stats.total_models}</p></div>
-    </div>
+    <dl className="card admin-numbers">
+      {Object.entries(NUMBERS).map(([title, key]) => <div key={key}><dt>{t(`admin.${title}`)}</dt><dd>{stats[key]}</dd></div>)}
+    </dl>
   )
 }
 
 function Users() {
   const list = usePages('/api/admin/users')
+  const { t } = useTranslation()
 
   const change = async (action) => {
     try {
       await action()
       list.reload()
     } catch (error) {
-      alert(reasonOf(error))
+      tell(errorText(error), { wrong: true })
     }
   }
-  const handleDelete = (id) => {
-    if (confirm('Are you sure you want to delete this user?')) change(() => api.delete(`/api/admin/users/${id}`))
+  const handleDelete = async (user) => {
+    const question = { title: t('admin.deleteUser'), text: t('admin.deleteUserQuestion', { name: user.full_name }), yes: t('admin.delete') }
+    if (await ask(question)) change(() => api.delete(`/api/admin/users/${user.id}`))
   }
 
-  if (!list.items) return <Message error={list.error} />
+  if (!list.items) return <Waiting error={list.error} />
   return (
     <>
-      <div className="admin-table-container">
-        <table className="admin-table">
+      <div className="card admin-table">
+        <table>
           <thead>
-            <tr><th>ID</th><th>Name</th><th>Email</th><th>Phone</th><th>Status</th><th>Admin</th><th>Created</th><th>Actions</th></tr>
+            <tr>{['name', 'email', 'phone', 'created', 'status', 'actions'].map((name) => <th key={name}>{t(`admin.${name}`)}</th>)}</tr>
           </thead>
           <tbody>
-            {list.items.map((u) => (
-              <tr key={u.id}>
-                <td>{u.id}</td><td>{u.full_name}</td><td>{u.email}</td><td>{u.phone_number || '-'}</td>
-                <td><span className={u.is_active ? 'status-active' : 'status-inactive'}>{u.is_active ? 'Active' : 'Inactive'}</span></td>
-                <td>{u.is_admin ? 'Yes' : 'No'}</td><td>{new Date(u.created_at).toLocaleDateString()}</td>
-                <td>
-                  {!u.is_admin && (
-                    <div className="row-actions">
-                      <button onClick={() => change(() => api.patch(`/api/admin/users/${u.id}/toggle-active`))} className="btn-small">{u.is_active ? 'Deactivate' : 'Activate'}</button>
-                      <button onClick={() => handleDelete(u.id)} className="btn-small btn-danger">Delete</button>
+            {list.items.map((user) => (
+              <tr key={user.id}>
+                <Cell title={t('admin.name')}><strong>{user.full_name}</strong></Cell>
+                <Cell title={t('admin.email')}><bdi dir="ltr">{user.email}</bdi></Cell>
+                <Cell title={t('admin.phone')}><bdi dir="ltr">{user.phone_number || '-'}</bdi></Cell>
+                <Cell title={t('admin.created')}>{dateOf(user.created_at)}</Cell>
+                <Cell title={t('admin.status')}>
+                  <span className={`badge ${user.is_active ? 'active' : ''}`}>{t(user.is_active ? 'admin.active' : 'admin.inactive')}</span>
+                  {user.is_admin && <span className="badge">{t('admin.isAdmin')}</span>}
+                </Cell>
+                <Cell title={t('admin.actions')}>
+                  {user.is_admin ? '-' : (
+                    <div className="admin-actions">
+                      <button type="button" className="button second small" onClick={() => change(() => api.patch(`/api/admin/users/${user.id}/toggle-active`))}>{t(user.is_active ? 'admin.deactivate' : 'admin.activate')}</button>
+                      <button type="button" className="button second small danger" onClick={() => handleDelete(user)}>{t('admin.delete')}</button>
                     </div>
                   )}
-                </td>
+                </Cell>
               </tr>
             ))}
           </tbody>
@@ -252,86 +268,87 @@ function Users() {
   )
 }
 
-function WoodCreateForm({ onSuccess }) {
-  const [name, setName] = useState('')
-  const [textureUrl, setTextureUrl] = useState('')
+const NEW_COLOR = { name: '', name_ar: '', name_fa: '', texture_url: '' }
+
+function ColorForm({ onDone }) {
+  const [color, setColor] = useState(NEW_COLOR)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const isHexColor = (str) => /^#[0-9A-F]{6}$/i.test(str.trim())
+  const { t } = useTranslation()
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
     setLoading(true)
     try {
-      await api.post('/api/woods/', { name, texture_url: textureUrl })
-      setName('')
-      setTextureUrl('')
-      onSuccess()
+      await api.post('/api/woods/', color)
+      setColor(NEW_COLOR)
+      onDone()
     } catch (err) {
-      setError(err.response?.data?.detail || 'Failed to add the color')
+      setError(errorText(err))
     } finally {
       setLoading(false)
     }
   }
 
+  const field = (name, label, options) => (
+    <div className="field">
+      <label htmlFor={`color-${name}`}>{label}</label>
+      <input id={`color-${name}`} type="text" value={color[name]} onChange={(e) => setColor({ ...color, [name]: e.target.value })} {...options} />
+    </div>
+  )
+
   return (
-    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-      {error && <div style={{ color: 'red', padding: '0.5rem', background: '#ffe0e0', borderRadius: '4px' }}>{error}</div>}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-        <label htmlFor="color-name">Color Name:</label>
-        <input id="color-name" maxLength="100" type="text" value={name} onChange={(e) => setName(e.target.value)} required style={{ padding: '0.5rem', border: '1px solid #ddd', borderRadius: '4px' }} />
+    <form className="card color-form" onSubmit={handleSubmit}>
+      <div className="color-names">
+        {field('name', t('admin.colorName'), { required: true, maxLength: 100, dir: 'ltr' })}
+        {field('name_ar', t('admin.colorNameAr'), { maxLength: 100, dir: 'rtl' })}
+        {field('name_fa', t('admin.colorNameFa'), { maxLength: 100, dir: 'rtl' })}
       </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-        <label htmlFor="color-value">Color code, for example #5D4037, or the address of a photo in /design/colors/:</label>
-        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-          <input id="color-value" type="text" value={textureUrl} onChange={(e) => setTextureUrl(e.target.value)} required style={{ flex: 1, padding: '0.5rem', border: '1px solid #ddd', borderRadius: '4px' }} />
-          {isHexColor(textureUrl) && (
-            <div style={{ width: '50px', height: '50px', backgroundColor: textureUrl, border: '2px solid #ddd', borderRadius: '4px', flexShrink: 0 }} />
-          )}
-        </div>
+      <div className="color-code">
+        {field('texture_url', t('admin.colorCode'), { required: true, dir: 'ltr' })}
+        {/^#[0-9A-F]{6}$/i.test(color.texture_url.trim()) && <i style={{ backgroundColor: color.texture_url.trim() }} />}
       </div>
-      <button type="submit" disabled={loading} className="btn-primary" style={{ alignSelf: 'flex-start' }}>{loading ? 'Creating...' : 'Add Color'}</button>
+      {error && <div className="message wrong" role="alert">{error}</div>}
+      <button type="submit" className="button" disabled={loading}>{t('admin.addColor')}</button>
+      <small>{t('admin.colorHint')}</small>
     </form>
   )
 }
 
 function Colors() {
   const { data: woods, error, reload } = useLoaded('/api/woods/')
+  const { t } = useTranslation()
 
-  const handleDelete = async (id) => {
-    if (!confirm('Are you sure you want to delete this color?')) return
+  const handleDelete = async (wood) => {
+    const question = { title: t('admin.deleteColor'), text: t('admin.deleteColorQuestion', { name: nameOf(wood) }), yes: t('admin.delete') }
+    if (!await ask(question)) return
     try {
-      await api.delete(`/api/woods/${id}`)
+      await api.delete(`/api/woods/${wood.id}`)
       reload()
     } catch (err) {
-      alert(reasonOf(err))
+      tell(errorText(err), { wrong: true })
     }
   }
 
   return (
-    <div className="woods-admin">
-      <div style={{ marginBottom: '2rem', background: 'white', padding: '1.5rem', borderRadius: '8px', boxShadow: '0 2px 4px rgba(0,0,0,0.1)' }}>
-        <h3 style={{ marginTop: 0 }}>Add New Color</h3>
-        <WoodCreateForm onSuccess={reload} />
-      </div>
-      <h3>Existing Colors</h3>
-      {!woods && <Message error={error} />}
-      <div className="woods-grid">
+    <>
+      <ColorForm onDone={reload} />
+      <h2 className="admin-subtitle">{t('admin.currentColors')}</h2>
+      {!woods && <Waiting error={error} />}
+      <div className="color-grid">
         {woods?.map((wood) => (
-          <div key={wood.id} className="wood-admin-card">
-            {isPlainColor(wood.texture_url) ? (
-              <div style={{ width: '100%', height: '120px', backgroundColor: wood.texture_url, border: '2px solid #ddd', borderRadius: '4px', marginBottom: '0.5rem' }} />
-            ) : (
-              <img src={swatchUrl(wood.texture_url)} alt={wood.name} onError={(e) => { e.target.style.display = 'none' }} />
-            )}
-            <h4>{wood.name}</h4>
-            <small style={{ color: '#666', display: 'block', marginBottom: '0.5rem', overflowWrap: 'anywhere' }}>{wood.texture_url}</small>
-            <button onClick={() => handleDelete(wood.id)} className="btn-small btn-danger">Delete</button>
-          </div>
+          <article key={wood.id} className="card color-card">
+            {isPlainColor(wood.texture_url)
+              ? <i style={{ backgroundColor: wood.texture_url }} />
+              : <i style={{ backgroundImage: `url("${swatchUrl(wood.texture_url)}")` }} />}
+            <h3>{nameOf(wood)}</h3>
+            <small><bdi dir="ltr">{wood.texture_url.split('/').pop()}</bdi></small>
+            <button type="button" className="button second small danger" onClick={() => handleDelete(wood)}>{t('admin.delete')}</button>
+          </article>
         ))}
       </div>
-    </div>
+    </>
   )
 }
 
@@ -339,28 +356,19 @@ const TABS = { Requests, Statistics, Users, Colors }
 
 function AdminPanel() {
   const [tab, setTab] = useState('Requests')
-  const navigate = useNavigate()
-  const logout = useAuthStore((state) => state.logout)
+  const { t } = useTranslation()
   const Tab = TABS[tab]
 
   return (
-    <div className="admin-panel">
-      <header className="admin-header">
-        <h1>Admin Panel</h1>
-        <div className="header-actions">
-          <button onClick={() => navigate('/dashboard')} className="btn-secondary">Back to Dashboard</button>
-          <button onClick={logout} className="btn-secondary">Logout</button>
-        </div>
-      </header>
-
-      <div className="admin-tabs main-tabs">
+    <Page>
+      <div className="page-title"><h1>{t('admin.title')}</h1></div>
+      <div className="tabs">
         {Object.keys(TABS).map((name) => (
-          <button key={name} className={tab === name ? 'active' : ''} onClick={() => setTab(name)}>{name}</button>
+          <button key={name} type="button" aria-pressed={tab === name} onClick={() => setTab(name)}>{t(`admin.${name}`)}</button>
         ))}
       </div>
-
       <Tab />
-    </div>
+    </Page>
   )
 }
 

@@ -12,6 +12,8 @@ class User(Base):
     hashed_password = Column(String(255), nullable=False)
     phone_number = Column(String(20))
     
+    language = Column(String(2), nullable=True)  # en, ar or fa. Empty until the customer opens the website with languages
+
     company_name = Column(String(255), nullable=True)
     default_delivery_address = Column(Text, nullable=True)
     
@@ -34,6 +36,8 @@ class Wood(Base):
     
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String(100), nullable=False)
+    name_ar = Column(String(100), nullable=True)
+    name_fa = Column(String(100), nullable=True)
     texture_url = Column(String(500), nullable=False)
     is_active = Column(Boolean, default=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
@@ -43,6 +47,8 @@ class DoorDesign(Base):
     
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String(100), nullable=False)
+    name_ar = Column(String(100), nullable=True)
+    name_fa = Column(String(100), nullable=True)
     design_url = Column(String(500))
     is_active = Column(Boolean, default=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
@@ -112,15 +118,20 @@ class Project(Base):
 
     user_email = property(lambda self: self.user.email)
     user_name = property(lambda self: self.user.full_name)
-    door_design_name = property(lambda self: self.door_design and self.door_design.name)
-    door_color_name = property(lambda self: color_name(self.door_color, self.door_color_url))
-    frame_color_name = property(lambda self: color_name(self.frame_color, self.frame_color_url))
 
 
-def color_name(color, address):
+def name_in(item, language):
+    """The name of a design or color. English if there is no other name."""
+    return getattr(item, f"name_{language}", None) or item.name
+
+
+def color_name(color, address, language="en"):
     """For example "Walnut", "Black (#212121)", or the file name if InWinn no longer has the color."""
     if not address:
         return None
     if not color:
         return address.split("/")[-1]
-    return f"{color.name} ({address})" if address.startswith("#") else color.name
+    name = name_in(color, language)
+    if not address.startswith("#"):
+        return name
+    return f"{name} ({address})" if language == "en" else f"{name} (\u200e{address})"  # an invisible mark keeps # in front

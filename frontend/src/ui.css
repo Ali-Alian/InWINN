@@ -1,0 +1,461 @@
+/* The building blocks that all pages share. A page file only says where things go. */
+
+/* Buttons */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 18px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--brand);
+  color: var(--on-brand);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--brand-hover);
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.button.second {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.button.second:hover:not(:disabled) {
+  border-color: var(--field-line);
+}
+
+.button.danger {
+  background: var(--bad);
+  color: #fff;
+}
+
+.button.second.danger {
+  background: var(--surface);
+  color: var(--bad);
+}
+
+.button.small {
+  min-height: 40px;
+  padding: 6px 14px;
+  font-size: 14px;
+}
+
+.button.wide {
+  width: 100%;
+}
+
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--quiet);
+  cursor: pointer;
+}
+
+.icon-button:hover {
+  color: var(--ink);
+}
+
+.link {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--field-line);
+  text-underline-offset: 3px;
+}
+
+.link:hover {
+  text-decoration-color: currentColor;
+}
+
+:is(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Form fields */
+.field {
+  display: block;
+  margin-bottom: 18px;
+}
+
+.field label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.field :is(input, select, textarea) {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid var(--field-line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit; /* 16px, because an iPhone zooms in on anything smaller */
+}
+
+.field textarea {
+  resize: vertical;
+}
+
+.field [aria-invalid='true'] {
+  border-color: var(--bad);
+}
+
+/* Phone numbers and email addresses are always written from left to right */
+[dir='rtl'] .field input:is([type='tel'], [type='email']) {
+  direction: ltr;
+  text-align: right;
+}
+
+.field small {
+  display: block;
+  margin-top: 6px;
+  color: var(--quiet);
+  font-size: 13px;
+}
+
+.field small.wrong {
+  color: var(--bad);
+  font-weight: 600;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.check input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--brand);
+}
+
+/* Cards, messages and the status of a request */
+.card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.message {
+  margin-bottom: 18px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--good-back);
+  color: var(--good);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.message.wrong {
+  background: var(--bad-back);
+  color: var(--bad);
+}
+
+.badge {
+  display: inline-block;
+  flex: none;
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: var(--off-back);
+  color: var(--off);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge.pending {
+  background: var(--waiting-back);
+  color: var(--waiting);
+}
+
+.badge:is(.approved, .active) {
+  background: var(--good-back);
+  color: var(--good);
+}
+
+.badge.rejected {
+  background: var(--bad-back);
+  color: var(--bad);
+}
+
+.empty {
+  padding: 64px 24px;
+  text-align: center;
+  color: var(--quiet);
+}
+
+/* Name of the company, and the choice of the language */
+.brand {
+  color: var(--brand);
+  font-size: 20px;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.brand span {
+  margin-inline-start: 8px;
+  color: var(--quiet);
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.language {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  color: var(--quiet);
+}
+
+.language svg {
+  position: absolute;
+  inset-inline-start: 10px;
+  pointer-events: none;
+}
+
+.language select {
+  min-height: 44px;
+  padding-inline: 36px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  appearance: none;
+  field-sizing: content;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.language select:hover {
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+/* The frame of every page after the login */
+.top-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px 28px;
+  min-height: 64px;
+  padding: 0 32px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.top-bar nav {
+  display: flex;
+  flex: 1;
+  gap: 24px;
+  align-self: stretch;
+}
+
+.top-bar nav a,
+.tabs button {
+  display: flex;
+  align-items: center;
+  flex: none;
+  min-height: 44px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--quiet);
+  font: inherit;
+  font-size: 15px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.top-bar nav a:hover,
+.tabs button:hover {
+  color: var(--ink);
+}
+
+.top-bar nav a[aria-current],
+.tabs button[aria-pressed='true'] {
+  border-bottom-color: var(--brand);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.page {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 40px 32px 64px;
+}
+
+.page.narrow {
+  max-width: 640px;
+}
+
+.page-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.page-title p {
+  color: var(--quiet);
+}
+
+h1 {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.tabs {
+  display: flex;
+  gap: 24px;
+  overflow-x: auto;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--line);
+  scrollbar-width: none;
+}
+
+/* Boxes on top of the page */
+.modal {
+  width: min(560px, calc(100vw - 24px));
+  max-height: min(90dvh, calc(100dvh - 24px));
+  margin: auto;
+  overflow-y: auto;
+  border: 0;
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 20px 60px rgb(35 42 38 / 30%);
+}
+
+.modal::backdrop {
+  background: rgb(35 42 38 / 55%);
+}
+
+.modal-title {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 24px;
+  padding-inline-end: 12px;
+  background: var(--surface);
+}
+
+.modal-body {
+  padding: 4px 24px 24px;
+}
+
+.modal-body > p {
+  margin-bottom: 18px;
+}
+
+.modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.toast {
+  position: fixed;
+  inset-inline: 16px;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  max-width: 480px;
+  margin-inline: auto;
+  padding: 4px 6px;
+  padding-inline-start: 18px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: #fff;
+  box-shadow: 0 8px 28px rgb(35 42 38 / 30%);
+}
+
+.toast.wrong {
+  background: var(--bad);
+}
+
+.toast .icon-button {
+  color: inherit;
+}
+
+/* Arrows point the other way in Arabic and Persian */
+[dir='rtl'] .arrow {
+  transform: scaleX(-1);
+}
+
+@media (max-width: 760px) {
+  .top-bar {
+    flex-wrap: wrap;
+    padding: 8px 16px 0;
+  }
+
+  .top-bar .language {
+    margin-inline-start: auto;
+  }
+
+  .top-bar nav {
+    order: 1;
+    flex: 1 0 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .page {
+    padding: 24px 16px 48px;
+  }
+
+  h1 {
+    font-size: 24px;
+  }
+}

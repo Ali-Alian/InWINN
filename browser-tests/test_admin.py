@@ -2,17 +2,17 @@
 import pytest
 from playwright.sync_api import expect
 
-from conftest import new_email, register
+from conftest import answer, new_email, register
 
 
 @pytest.fixture
 def admin_panel(page, admin, log_in):
     def open_panel(tab=None):
         log_in(admin)
-        page.get_by_role("button", name="Admin Panel").click()
+        page.get_by_role("link", name="Admin Panel").click()
         expect(page.get_by_role("heading", name="Admin Panel")).to_be_visible()
         if tab:
-            page.locator(".main-tabs").get_by_role("button", name=tab).click()
+            page.locator(".tabs").get_by_role("button", name=tab).click()
     return open_panel
 
 
@@ -38,9 +38,9 @@ def test_refresh_the_admin_panel(page, admin_panel):
 
 def test_back_and_log_out(page, admin_panel):
     admin_panel()
-    page.get_by_role("button", name="Back to Dashboard").click()
+    page.get_by_role("link", name="My Requests").click()
     expect(page).to_have_url("/dashboard")
-    page.get_by_role("button", name="Admin Panel").click()
+    page.get_by_role("link", name="Admin Panel").click()
     page.get_by_role("button", name="Logout").click()
     expect(page).to_have_url("/login")
 
@@ -55,8 +55,8 @@ def test_a_request_in_the_list(page, customer, admin_panel):
     )
     admin_panel()
     for text in [
-        f"#{request['id']}", "Pending", "Hotel", "Doors & Co", "Test Customer", "+971501234567", "90 cm × 210 cm × 5 cm",
-        "Qty: 8", f"Door: {color['name']}", "Frame: Black (#212121)", "Delivery", "1 Test Street",
+        f"#{request['id']}", "Pending", "Hotel", "Doors & Co", "Test Customer", "+971501234567", "90 × 210 × 5",
+        "Quantity: 8", f"Door: {color['name']}", "Frame: Black #212121", "Delivery", "1 Test Street",
     ]:
         expect(row(page, customer.email)).to_contain_text(text)
 
@@ -70,27 +70,27 @@ def test_the_list_shows_the_design(page, customer, admin_panel):
 def test_approve(page, customer, admin_panel):
     customer.send_request()
     admin_panel()
-    row(page, customer.email).get_by_title("Approve Request").click()
-    expect(page.get_by_text("Are you sure you want to approve")).to_be_visible()
-    page.get_by_role("button", name="Confirm Approval").click()
+    row(page, customer.email).get_by_role("button", name="Approve").click()
+    expect(page.get_by_text("This answer is final")).to_be_visible()
+    page.get_by_role("dialog").get_by_role("button", name="Approve").click()
     expect(row(page, customer.email)).to_have_count(0)  # it is no longer pending
     show(page, "Approved")
     expect(row(page, customer.email)).to_contain_text("Approved")
-    expect(row(page, customer.email).get_by_title("Approve Request")).to_have_count(0)
-    expect(row(page, customer.email).get_by_title("Reject Request")).to_have_count(0)
+    expect(row(page, customer.email).get_by_role("button", name="Approve")).to_have_count(0)
+    expect(row(page, customer.email).get_by_role("button", name="Reject")).to_have_count(0)
     assert customer.requests()[0]["status"] == "approved"
 
 
 def test_reject(page, customer, admin_panel):
     customer.send_request()
     admin_panel()
-    row(page, customer.email).get_by_title("Reject Request").click()
+    row(page, customer.email).get_by_role("button", name="Reject").click()
     page.get_by_role("button", name="Cancel", exact=True).click()  # closes the box, changes nothing
     assert customer.requests()[0]["status"] == "pending"
 
-    row(page, customer.email).get_by_title("Reject Request").click()
+    row(page, customer.email).get_by_role("button", name="Reject").click()
     page.get_by_role("textbox").fill("This design is sold out")
-    page.get_by_role("button", name="Confirm Rejection").click()
+    page.get_by_role("dialog").get_by_role("button", name="Reject").click()
     expect(row(page, customer.email)).to_have_count(0)
     show(page, "Rejected")
     expect(row(page, customer.email)).to_contain_text("Rejected")
@@ -102,8 +102,8 @@ def test_reject(page, customer, admin_panel):
 def test_reject_needs_a_reason(page, customer, admin_panel):
     customer.send_request()
     admin_panel()
-    row(page, customer.email).get_by_title("Reject Request").click()
-    button = page.get_by_role("button", name="Confirm Rejection")
+    row(page, customer.email).get_by_role("button", name="Reject").click()
+    button = page.get_by_role("dialog").get_by_role("button", name="Reject")
     expect(button).to_be_disabled()
     page.get_by_role("textbox").fill("   ")
     expect(button).to_be_disabled()
@@ -114,9 +114,9 @@ def test_reject_needs_a_reason(page, customer, admin_panel):
 def test_a_request_that_the_customer_just_cancelled(page, customer, admin_panel, problems):
     request = customer.send_request()
     admin_panel()
-    row(page, customer.email).get_by_title("Approve Request").click()
+    row(page, customer.email).get_by_role("button", name="Approve").click()
     customer.api("PATCH", f"/projects/{request['id']}/cancel")
-    page.get_by_role("button", name="Confirm Approval").click()
+    page.get_by_role("dialog").get_by_role("button", name="Approve").click()
     expect(page.get_by_text("This request is already cancelled.")).to_be_visible()
     problems.clear()
 
@@ -125,7 +125,7 @@ def test_download_the_work_order(page, customer, admin_panel):
     request = customer.send_request()
     admin_panel()
     with page.expect_download() as download:
-        row(page, customer.email).get_by_title("Download PDF").click()
+        row(page, customer.email).get_by_role("button", name="Download PDF").click()
     assert download.value.suggested_filename == f"work_order_{request['id']}.pdf"
     assert download.value.path().read_bytes().startswith(b"%PDF")
 
@@ -169,11 +169,11 @@ def test_statistics(page, admin, admin_panel):
         ("Total Users", "total_users"), ("Active Users", "active_users"), ("Total Requests", "total_projects"), ("Colors", "total_woods"),
         ("Door Designs", "total_door_designs"), ("Frame Designs", "total_frame_designs"), ("3D Models", "total_models"),
     ]:
-        card = page.locator(".stat-card", has=page.get_by_role("heading", name=title, exact=True))
-        expect(card.locator("p")).to_have_text(str(stats[key]))
+        line = page.locator(".admin-numbers div", has=page.get_by_text(title, exact=True))
+        expect(line.locator("dd")).to_have_text(str(stats[key]))
 
 
-def test_users(page, customer, admin, admin_panel, dialogs):
+def test_users(page, customer, admin, admin_panel):
     admin_panel("Users")
     user = row(page, customer.email)
     user.get_by_role("button", name="Deactivate").click()
@@ -181,29 +181,33 @@ def test_users(page, customer, admin, admin_panel, dialogs):
     user.get_by_role("button", name="Activate").click()
     expect(user.get_by_role("button", name="Deactivate")).to_be_visible()
     user.get_by_role("button", name="Delete").click()
+    assert "Test Customer" in answer(page, "Cancel")
+    expect(user).to_have_count(1)
+    user.get_by_role("button", name="Delete").click()
+    answer(page, "Delete")
     expect(user).to_have_count(0)
-    assert dialogs == ["Are you sure you want to delete this user?"]
 
 
-def test_a_user_with_requests_cannot_be_deleted(page, customer, admin_panel, dialogs, problems):
+def test_a_user_with_requests_cannot_be_deleted(page, customer, admin_panel, problems):
     customer.send_request()
     admin_panel("Users")
     row(page, customer.email).get_by_role("button", name="Delete").click()
-    page.wait_for_timeout(500)
-    assert "Please deactivate it instead." in dialogs[1]
+    answer(page, "Delete")
+    expect(page.get_by_role("alert")).to_contain_text("Please deactivate it instead.")
     expect(row(page, customer.email)).to_have_count(1)
     problems.clear()
 
 
-def test_colors(page, admin, admin_panel, dialogs):
+def test_colors(page, admin, admin_panel):
     admin_panel("Colors")
-    form = page.locator("form")
-    form.locator("input").nth(0).fill("Browser test color")
-    form.locator("input").nth(1).fill("#123ABC")
-    form.get_by_role("button", name="Add Color").click()
-    color = page.locator(".wood-admin-card", has_text="Browser test color")
+    for label, text in {"English": "Browser test color", "Arabic": "لون", "Persian": "رنگ", "Color code": "#123ABC"}.items():
+        page.get_by_label(label).fill(text)
+    page.get_by_role("button", name="Add Color").click()
+    color = page.locator(".color-card", has_text="Browser test color")
     expect(color).to_contain_text("#123ABC")
+    [saved] = [color for color in admin.api("GET", "/woods/") if color["name"] == "Browser test color"]
+    assert (saved["name_ar"], saved["name_fa"]) == ("لون", "رنگ")
     color.get_by_role("button", name="Delete").click()
+    assert "Browser test color" in answer(page, "Delete")
     expect(color).to_have_count(0)
-    assert dialogs == ["Are you sure you want to delete this color?"]
     assert "Browser test color" not in [color["name"] for color in admin.api("GET", "/woods/")]

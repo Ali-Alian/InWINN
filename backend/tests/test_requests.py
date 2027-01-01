@@ -88,7 +88,7 @@ def test_edit_a_request(customer):
     changes = {"name": "New name", "quantity": 5, "door_design_id": 1, "delivery_method": "pickup"}
     edited = customer.put(f"/api/projects/{request['id']}", json=changes)
     assert edited.status_code == 200
-    assert {**edited.json(), "updated_at": None} == {**request, **changes}
+    assert {**edited.json(), "updated_at": None} == {**request, **changes, "door_design": {"name": "D1 Column", "name_ar": "D1 عمود", "name_fa": "D1 ستون"}}
 
 
 @pytest.mark.parametrize("status", ["approved", "rejected", "cancelled"])

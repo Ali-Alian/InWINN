@@ -1,15 +1,10 @@
 .designer {
-  --ink: #232a26;
-  --quiet: #66706a;
-  --line: #e6e2db;
   width: 100%;
   height: 100vh;
   height: 100dvh;
   display: flex;
   flex-direction: column;
-  background: #e9e5de;
-  color: var(--ink);
-  font-family: Vazirmatn, sans-serif;
+  background: var(--sand);
 }
 
 .designer-header {
@@ -18,11 +13,12 @@
   gap: 16px;
   min-height: 56px;
   padding: 0 16px;
-  background: #fff;
+  background: var(--surface);
   border-bottom: 1px solid var(--line);
 }
 
 .designer-header h1 {
+  flex: 1;
   overflow: hidden;
   font-size: 17px;
   font-weight: 650;
@@ -47,10 +43,6 @@
 
 .back-button:hover {
   color: var(--ink);
-}
-
-[dir='rtl'] .back-button svg {
-  transform: scaleX(-1);
 }
 
 .designer-content {
@@ -79,13 +71,13 @@
   justify-content: center;
   padding: 24px;
   text-align: center;
-  color: #66706a;
+  color: var(--quiet);
 }
 
 .room-message {
   position: absolute;
   inset: 0;
-  background: #e9e5de;
+  background: var(--sand);
 }
 
 .designer-loading {

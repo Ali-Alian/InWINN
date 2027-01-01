@@ -26,6 +26,9 @@ class UserCreate(ProfileUpdate):
     accept_terms: bool
     accept_privacy: bool
 
+class LanguageUpdate(BaseModel):
+    language: Literal["en", "ar", "fa"]
+
 class EmailRequest(BaseModel):
     email: EmailStr
 
@@ -49,6 +52,7 @@ class UserResponse(BaseModel):
     default_delivery_address: Optional[str] = None
     is_active: bool
     is_admin: Optional[bool] = False
+    language: Optional[str] = None
     created_at: datetime
     
     class Config:
@@ -61,12 +65,22 @@ class Token(BaseModel):
 class TokenData(BaseModel):
     email: Optional[str] = None
 
-class WoodBase(BaseModel):
+class CatalogName(BaseModel):
+    """The name of a design or color. Arabic and Persian can be missing, then the English one is shown."""
     name: str
+    name_ar: Optional[str] = None
+    name_fa: Optional[str] = None
+
+    class Config:
+        from_attributes = True
+
+class WoodBase(CatalogName):
     texture_url: str
 
 class WoodCreate(BaseModel):
     name: text(100, shortest=1)
+    name_ar: Optional[text(100)] = None
+    name_fa: Optional[text(100)] = None
     texture_url: Color
 
 class WoodResponse(WoodBase):
@@ -77,12 +91,13 @@ class WoodResponse(WoodBase):
     class Config:
         from_attributes = True
 
-class DoorDesignBase(BaseModel):
-    name: str
+class DoorDesignBase(CatalogName):
     design_url: Optional[str] = None
 
 class DoorDesignCreate(DoorDesignBase):
     name: text(100, shortest=1)
+    name_ar: Optional[text(100)] = None
+    name_fa: Optional[text(100)] = None
     design_url: Optional[text(500)] = None
 
 class DoorDesignResponse(DoorDesignBase):
@@ -166,6 +181,9 @@ class ProjectResponse(BaseModel):
     door_thickness: Optional[float] = None
     frame_design_id: Optional[int] = None
     frame_color_url: Optional[str] = None
+    door_design: Optional[CatalogName] = None
+    door_color: Optional[CatalogName] = None
+    frame_color: Optional[CatalogName] = None
     frame_thickness: Optional[float] = None
     model_3d_id: Optional[int] = None
     company_name: Optional[str] = None
@@ -189,9 +207,6 @@ class ProjectResponse(BaseModel):
 class ProjectWithUser(ProjectResponse):
     user_email: str
     user_name: str
-    door_design_name: Optional[str] = None
-    door_color_name: Optional[str] = None
-    frame_color_name: Optional[str] = None
 
 class PaginatedProjects(BaseModel):
     total: int

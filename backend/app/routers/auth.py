@@ -1,4 +1,4 @@
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
@@ -6,10 +6,11 @@ from sqlalchemy.orm import Session
 from datetime import datetime, timedelta, timezone
 import secrets
 from app.database import get_db
+from app.language import language_of, say
 from app.limits import Limit
 from app.models import Project, User
 from app.schemas import (
-    DeleteAccountRequest, EmailRequest, ProfileUpdate, ResetPasswordRequest, Token, UserCreate, UserResponse, VerifyEmailRequest,
+    DeleteAccountRequest, EmailRequest, LanguageUpdate, ProfileUpdate, ResetPasswordRequest, Token, UserCreate, UserResponse, VerifyEmailRequest,
 )
 from app.utils import send_automated_email
 from app.security import get_password_hash, verify_password, create_access_token, get_current_active_user
@@ -40,14 +41,17 @@ def right_password(user, email: str, password: str) -> bool:
 def send_verification(user: User, emails: BackgroundTasks):
     link = f"{settings.FRONTEND_URL}/verify-email?token={user.verification_token}"
     emails.add_task(
-        send_automated_email, user.email, "Verify Your Account",
-        f"Hello {user.full_name},\n\nThank you for registering with InWinn Door Designer.\n"
-        f"Please verify your email address by clicking the link below:\n\n{link}\n\nThank you!",
+        send_automated_email, user.email, say("Verify Your Account", user.language),
+        say(
+            "Hello {name},\n\nThank you for registering with InWinn Door Designer.\n"
+            "Please verify your email address by clicking the link below:\n\n{link}\n\nThank you!",
+            user.language, name=user.full_name, link=link,
+        ),
     )
 
 
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
-def register(user_data: UserCreate, emails: BackgroundTasks, db: Session = Depends(get_db)):
+def register(user_data: UserCreate, request: Request, emails: BackgroundTasks, db: Session = Depends(get_db)):
     if find_user(user_data.email, db):
         raise HTTPException(status_code=400, detail="Email already registered")
     if user_data.password != user_data.confirm_password:
@@ -59,6 +63,7 @@ def register(user_data: UserCreate, emails: BackgroundTasks, db: Session = Depen
         email=user_data.email,
         full_name=user_data.full_name,
         phone_number=user_data.phone_number,
+        language=language_of(request),
         hashed_password=get_password_hash(user_data.password),
         email_verified=False,
         verification_token=secrets.token_urlsafe(32),
@@ -128,6 +133,15 @@ def update_profile(profile_data: ProfileUpdate, db: Session = Depends(get_db), c
     return current_user
 
 
+@router.put("/me/language", response_model=UserResponse)
+def update_language(choice: LanguageUpdate, db: Session = Depends(get_db), current_user: User = Depends(get_current_active_user)):
+    """The website shows this language on every device, and emails are written in it."""
+    current_user.language = choice.language
+    db.commit()
+    db.refresh(current_user)
+    return current_user
+
+
 @router.post("/delete-account")
 def delete_account(request: DeleteAccountRequest, db: Session = Depends(get_db), current_user: User = Depends(get_current_active_user)):
     """Deletes the customer's own account. InWinn keeps only the approved requests, because it has to make those doors."""
@@ -162,9 +176,12 @@ def forgot_password(request: EmailRequest, emails: BackgroundTasks, db: Session 
         db.commit()
         link = f"{settings.FRONTEND_URL}/reset-password?token={user.reset_token}"
         emails.add_task(
-            send_automated_email, user.email, "Password Reset Request",
-            f"Hello,\n\nPlease click the link below to reset your password:\n{link}\n\n"
-            "The link works for one hour. If you did not request this, please ignore this email.",
+            send_automated_email, user.email, say("Password Reset Request", user.language),
+            say(
+                "Hello,\n\nPlease click the link below to reset your password:\n{link}\n\n"
+                "The link works for one hour. If you did not request this, please ignore this email.",
+                user.language, link=link,
+            ),
         )
     return {"message": "If an account exists, a reset link has been sent to your email."}
 

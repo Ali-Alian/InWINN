@@ -1,0 +1,31 @@
+.request-form fieldset {
+  min-width: 0;
+  margin-bottom: 20px;
+  padding-top: 20px;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.request-form legend {
+  float: inline-start; /* otherwise the browser draws it on the line */
+  width: 100%;
+  margin-bottom: 14px;
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.request-form legend + * {
+  clear: both;
+}
+
+.request-sizes {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0 12px;
+}
+
+@media (max-width: 560px) {
+  .request-sizes {
+    grid-template-columns: 1fr 1fr;
+  }
+}

@@ -65,35 +65,35 @@ def save(page, button="Send Request", **form):
     open_form(page)
     form = {"company_name": "Doors & Co", "client_full_name": "Test Customer", "client_phone": "+971501234567", **form}
     for name, text in form.items():
-        page.locator(f".popup-container [name={name}]").fill(text)
-    page.locator(".popup-container").get_by_role("button", name=button).click()
+        page.locator(f".modal [name={name}]").fill(text)
+    page.locator(".modal").get_by_role("button", name=button).click()
 
 
 # Side panel and request form
 
-def test_every_choice_arrives_at_inwinn(page, customer, designer, dialogs):
+def test_every_choice_arrives_at_inwinn(page, customer, designer):
     photo, plain, _ = colors(customer)
     designer()
     choose_design(page, 7)
     choose(page, photo["name"])
     choose(page, plain["name"], "Frame color")
     open_form(page)
-    page.get_by_label("Delivery", exact=True).check()
+    page.get_by_label("Deliver to an address").check()
     page.get_by_role("button", name="Cancel").click()  # the choices must still be there after closing the form
     open_form(page)
-    page.get_by_label("Delivery", exact=True).check()
+    page.get_by_label("Deliver to an address").check()
     form = {
         "name": "برج دبي", "company_name": "Doors & Co", "client_full_name": "Test Customer", "client_phone": "+971501234567",
         "quantity": "8", "delivery_address": "1 Test Street",
     }
     for name, text in form.items():
-        page.locator(f".popup-container [name={name}]").fill(text)
+        page.locator(f".modal [name={name}]").fill(text)
     for label, size in [("Width", "90 cm"), ("Height", "220 cm"), ("Thickness", "4 cm"), ("Frame depth", "20 cm")]:
         page.get_by_label(label, exact=True).select_option(size)
-    page.locator(".popup-container").get_by_role("button", name="Send Request").click()
+    page.locator(".modal").get_by_role("button", name="Send Request").click()
     expect(page).to_have_url("/dashboard")
     expect(page.get_by_role("heading", name="برج دبي")).to_be_visible()
-    assert dialogs == ["Request sent successfully! Redirecting to dashboard..."]
+    expect(page.get_by_text("Your request has been sent to InWinn.")).to_be_visible()
 
     [request] = customer.requests()
     expected = {
@@ -152,18 +152,16 @@ def test_an_old_size_stays_until_somebody_changes_it(page, customer, designer):
 def test_the_form_refuses(page, customer, designer, field, text):
     designer()
     save(page, **{field: text})
-    assert page.locator(f".popup-container [name={field}]").evaluate("field => field.matches(':invalid')")
-    expect(page.locator(".popup-container")).to_be_visible()
+    assert page.locator(f".modal [name={field}]").evaluate("field => field.matches(':invalid')")
+    expect(page.locator(".modal")).to_be_visible()
     assert customer.requests() == []
 
 
-@pytest.mark.parametrize("field, message", [
-    ("company_name", "Company name is required"), ("client_full_name", "Client name is required"), ("client_phone", "Phone number is required"),
-])
-def test_the_form_refuses_only_spaces(page, customer, designer, field, message):
+@pytest.mark.parametrize("field", ["company_name", "client_full_name", "client_phone"])
+def test_the_form_refuses_only_spaces(page, customer, designer, field):
     designer()
     save(page, **{field: "   "})
-    expect(page.get_by_text(message)).to_be_visible()
+    expect(page.locator(f"#request-{field}-hint")).to_have_text("Please fill in this field.")
     assert customer.requests() == []
 
 
@@ -171,12 +169,12 @@ def test_delivery_needs_an_address(page, customer, designer):
     designer()
     open_form(page)
     expect(page.locator("[name=delivery_address]")).to_have_count(0)
-    page.get_by_label("Delivery", exact=True).check()
-    save_button = page.locator(".popup-container").get_by_role("button", name="Send Request")
+    page.get_by_label("Deliver to an address").check()
+    save_button = page.locator(".modal").get_by_role("button", name="Send Request")
     for name in ("company_name", "client_full_name", "client_phone", "delivery_address"):
-        page.locator(f".popup-container [name={name}]").fill("   " if name == "delivery_address" else "Text")
+        page.locator(f".modal [name={name}]").fill("   " if name == "delivery_address" else "Text")
     save_button.click()
-    expect(page.get_by_text("Delivery address is required")).to_be_visible()
+    expect(page.get_by_text("Please fill in this field.")).to_be_visible()
     assert customer.requests() == []
 
 
@@ -190,10 +188,10 @@ def test_an_empty_name_becomes_the_company_name(page, customer, designer):
 def test_the_name_starts_empty(page, designer):
     designer()
     open_form(page)
-    expect(page.locator(".popup-container [name=name]")).to_have_value("", timeout=3000)
+    expect(page.locator(".modal [name=name]")).to_have_value("", timeout=3000)
 
 
-def test_edit_a_request(page, customer, designer, dialogs):
+def test_edit_a_request(page, customer, designer):
     photo, plain, _ = colors(customer)
     request = customer.send_request(door_design_id=5, wood_id=plain["id"], door_color_url=plain["texture_url"])
     designer(request)
@@ -203,7 +201,7 @@ def test_edit_a_request(page, customer, designer, dialogs):
     choose_design(page, 6)
     save(page, "Save Changes", name="Hotel 2")
     expect(page).to_have_url("/dashboard")
-    assert dialogs == ["Request updated successfully!"]
+    expect(page.get_by_text("Your changes are saved.")).to_be_visible()
     [edited] = customer.requests()
     assert (edited["id"], edited["name"], edited["door_design_id"]) == (request["id"], "Hotel 2", 6)
     assert edited["door_color_url"] == plain["texture_url"]
@@ -213,24 +211,24 @@ def test_the_form_shows_the_saved_values(page, customer, designer):
     designer(customer.send_request(quantity=8, delivery_method="delivery", delivery_address="1 Test Street"))
     open_form(page)
     for name, text in [("company_name", "Doors & Co"), ("quantity", "8"), ("delivery_address", "1 Test Street")]:
-        expect(page.locator(f".popup-container [name={name}]")).to_have_value(text, timeout=3000)
+        expect(page.locator(f".modal [name={name}]")).to_have_value(text, timeout=3000)
 
 
 def test_a_new_request_starts_with_the_profile(page, customer, designer):
     customer.api("PUT", "/auth/me", full_name="Ali", phone_number="+98 912", company_name="Builders", default_delivery_address="2 Street")
     designer()
     open_form(page)
-    page.get_by_label("Delivery", exact=True).check()
+    page.get_by_label("Deliver to an address").check()
     for name, text in [("company_name", "Builders"), ("client_full_name", "Ali"), ("client_phone", "+98 912"), ("delivery_address", "2 Street")]:
-        expect(page.locator(f".popup-container [name={name}]")).to_have_value(text)
+        expect(page.locator(f".modal [name={name}]")).to_have_value(text)
 
 
-def test_a_request_of_somebody_else_does_not_open(page, customer, admin, log_in, dialogs, problems):
+def test_a_request_of_somebody_else_does_not_open(page, customer, admin, log_in, problems):
     request = admin.requests()[0] if admin.requests() else admin.send_request(name="Not yours")
     log_in(customer)
     page.goto(f"/designer?project={request['id']}")
     expect(page).to_have_url("/dashboard")
-    assert dialogs == ["Could not load design data. Returning to dashboard."]
+    expect(page.get_by_role("alert")).to_contain_text("The designer could not be opened.")
     problems.clear()
 
 
@@ -239,22 +237,22 @@ def test_a_failed_save_keeps_the_form_open(page, customer, designer, problems):
     for _ in range(10):
         customer.send_request()  # in another window, so this one does not know that the account is full
     save(page)
-    expect(page.locator(".popup-container").get_by_role("button", name="Send Request")).to_be_enabled()
-    expect(page.locator(".popup-container [name=company_name]")).to_have_value("Doors & Co")
+    expect(page.locator(".modal").get_by_role("button", name="Send Request")).to_be_enabled()
+    expect(page.locator(".modal [name=company_name]")).to_have_value("Doors & Co")
     expect(page.get_by_text("Maximum 10 requests allowed per account.")).to_be_visible()
     problems.clear()
 
 
 def test_back_to_the_dashboard(page, customer, designer):
     designer()
-    page.get_by_role("button", name="Back to Dashboard").click()
+    page.get_by_role("button", name="Back to my requests").click()
     expect(page).to_have_url("/dashboard")
     assert customer.requests() == []
 
 
 def test_the_back_button_is_not_stretched(page, designer):
     designer()
-    assert page.get_by_role("button", name="Back to Dashboard").bounding_box()["width"] < 300
+    assert page.get_by_role("button", name="Back to my requests").bounding_box()["width"] < 300
 
 
 # The 3D view. The tests compare pictures of it, so they notice whether the door really changes.
@@ -296,6 +294,17 @@ def test_the_door_changes_with_every_choice(page, customer, designer):
     names = list(pictures)
     changes = {after: difference(pictures[before], pictures[after]) for before, after in zip(names, names[1:])}
     assert min(changes.values()) > 1, changes
+
+
+def test_the_photos_of_the_dashboard_also_work_in_the_3d_view(page, customer, log_in):
+    """Both use the same files from the memory of the browser. A refused photo is an error in the console."""
+    customer.send_request()
+    page.unroute_all()  # watching the addresses switches off the memory of the browser
+    log_in(customer)
+    page.wait_for_load_state("networkidle")
+    page.get_by_role("button", name="Edit").click()
+    expect(panel(page)).to_be_visible()
+    picture(page)
 
 
 def test_every_design_gives_another_picture(page, designer):

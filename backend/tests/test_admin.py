@@ -51,7 +51,7 @@ def test_requests_by_status(admin, customer, decide):
 def test_the_list_has_names_for_designs_and_colors(admin, customer):
     customer.send_request(door_design_id=7)
     [item] = admin.get("/api/admin/projects", params={"limit": 1}).json()["items"]
-    assert (item["door_design_name"], item["door_color_name"], item["frame_color_name"]) == ("D7 Capsule", "Walnut", "Black (#212121)")
+    assert [item[part]["name"] for part in ("door_design", "door_color", "frame_color")] == ["D7 Capsule", "Walnut", "Black"]
 
 
 @pytest.mark.parametrize("page", [{"skip": -1}, {"limit": 0}, {"limit": 1000}])

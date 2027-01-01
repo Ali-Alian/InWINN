@@ -5,9 +5,12 @@ import { useTranslation } from 'react-i18next'
 import api from '../api/api'
 import RoomView from '../components/RoomView'
 import DesignPanel from '../components/DesignPanel'
-import SaveProjectPopup from '../components/SaveProjectPopup'
+import RequestForm from '../components/RequestForm'
 import ErrorBoundary from '../components/ErrorBoundary'
+import Icon from '../components/Icon'
+import LanguageMenu from '../components/LanguageMenu'
 import { STANDARD_SIZE } from '../doorSizes'
+import { tell } from '../messages'
 import './Designer.css'
 
 // Covers the room until it is complete for the first time
@@ -27,7 +30,7 @@ function Designer() {
   const [woods,        setWoods]        = useState([])
   const [doorDesigns,  setDoorDesigns]  = useState([])
   const [loading,      setLoading]      = useState(true)
-  const [showSavePopup, setShowSavePopup] = useState(false)
+  const [formOpen, setFormOpen] = useState(false)
 
   const navigate = useNavigate()
   const { t } = useTranslation()
@@ -65,7 +68,7 @@ function Designer() {
       setProject(loaded)
     } catch (error) {
       console.error('Failed to load data:', error)
-      alert(t('designer.loadError'))
+      tell(t('designer.loadError'), { wrong: true })
       navigate('/dashboard')
     } finally {
       setLoading(false)
@@ -80,12 +83,12 @@ function Designer() {
     try {
       if (projectData.id) {
         await api.put(`/api/projects/${projectData.id}`, projectData)
-        alert(t('designer.updated'))
+        tell(t('designer.updated'))
       } else {
         await api.post('/api/projects/', projectData)
-        alert(t('designer.saved'))
+        tell(t('designer.saved'))
       }
-      setShowSavePopup(false)
+      setFormOpen(false)
       navigate('/dashboard')
     } catch(e) {
       console.error('Save failed:', e)
@@ -99,18 +102,17 @@ function Designer() {
     <div className="designer">
       <header className="designer-header">
         <button type="button" className="back-button" onClick={() => navigate('/dashboard')}>
-          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M11 4 6 9l5 5" />
-          </svg>
+          <Icon name="back" />
           <span>{t('designer.back')}</span>
         </button>
         <h1>{project.id ? project.name : t('designer.title')}</h1>
+        <LanguageMenu />
       </header>
 
       <div className="designer-content">
         <div className="canvas-container" title={t('designer.hint')}>
           <ErrorBoundary fallback={<div className="room-message">{t('designer.sceneError')}</div>}>
-            <RoomView project={project} enabled={!showSavePopup} />
+            <RoomView project={project} enabled={!formOpen} />
             <RoomLoading />
           </ErrorBoundary>
         </div>
@@ -119,15 +121,15 @@ function Designer() {
           woods={woods}
           doorDesigns={doorDesigns}
           onUpdate={handleProjectUpdate}
-          onContinue={() => setShowSavePopup(true)}
+          onContinue={() => setFormOpen(true)}
         />
       </div>
 
-      {showSavePopup && (
-        <SaveProjectPopup
+      {formOpen && (
+        <RequestForm
           project={project}
           onSave={handleSaveProject}
-          onCancel={() => setShowSavePopup(false)}
+          onCancel={() => setFormOpen(false)}
         />
       )}
     </div>

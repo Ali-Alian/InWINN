@@ -5,7 +5,7 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  background: #fff;
+  background: var(--surface);
   border-inline-start: 1px solid var(--line);
 }
 
@@ -106,13 +106,13 @@
 @media (hover: hover) {
   .design-item:hover img,
   .color-item:hover i {
-    outline-color: #c9c4bb;
+    outline-color: var(--field-line);
   }
 }
 
 .design-item[aria-pressed='true'] img,
 .color-item[aria-pressed='true'] i {
-  outline-color: var(--ink);
+  outline-color: var(--brand);
 }
 
 .design-item[aria-pressed='true'],
@@ -125,29 +125,6 @@
   padding: 16px 24px;
   padding-bottom: max(16px, env(safe-area-inset-bottom));
   border-top: 1px solid var(--line);
-}
-
-.continue-button {
-  width: 100%;
-  min-height: 48px;
-  border: 0;
-  border-radius: 8px;
-  background: var(--ink);
-  color: #fff;
-  font: inherit;
-  font-size: 16px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.continue-button:hover {
-  background: #3a423d;
-}
-
-.design-panel button:focus-visible,
-.designer-header button:focus-visible {
-  outline: 2px solid #2f6f5e;
-  outline-offset: 3px;
 }
 
 @media (max-width: 800px) {

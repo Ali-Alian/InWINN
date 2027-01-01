@@ -49,7 +49,7 @@ def test_delete_a_color_in_use(admin, customer, db):
     assert admin.delete(f"/api/woods/{color['id']}").status_code == 204
     assert customer.get(f"/api/projects/{request['id']}").json() == request
     [listed] = [item for item in admin.get("/api/admin/projects").json()["items"] if item["id"] == request["id"]]
-    assert listed["door_color_name"] == "Used color (#ABCDEF)"
+    assert listed["door_color"]["name"] == "Used color"
 
 
 @pytest.mark.parametrize("color", ["red", "#12345", "https://example.com/wood.jpg", ""])
