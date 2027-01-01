@@ -31,7 +31,7 @@ async def get_admin_stats(current_user: User = Depends(get_current_admin_user), 
         total_users=db.query(func.count(User.id)).scalar() or 0,
         total_projects=db.query(func.count(Project.id)).scalar() or 0,
         active_users=db.query(func.count(User.id)).filter(User.is_active == True).scalar() or 0,
-        total_woods=db.query(func.count(Wood.id)).scalar() or 0,
+        total_woods=db.query(func.count(Wood.id)).filter(Wood.is_active == True).scalar() or 0,
         total_door_designs=db.query(func.count(DoorDesign.id)).scalar() or 0,
         total_frame_designs=db.query(func.count(FrameDesign.id)).scalar() or 0,
         total_models=db.query(func.count(Model3D.id)).scalar() or 0

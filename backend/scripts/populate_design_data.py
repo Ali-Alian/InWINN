@@ -11,7 +11,6 @@ from app.database import SessionLocal
 from app.models import Wood, DoorDesign, FrameDesign
 
 woods = [
-    {"id": 99, "name": "Original Material", "texture_url": "original"},
     {"id": 1, "name": "Teak Wood", "texture_url": "/design/colors/Wood1.jpg"},
     {"id": 2, "name": "Light Oak", "texture_url": "/design/colors/Wood2.jpg"},
     {"id": 3, "name": "Mahogany", "texture_url": "/design/colors/Wood3.jpg"},

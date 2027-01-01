@@ -230,6 +230,7 @@ function AdminPanel() {
   const isHexColor = (url) => /^#[0-9A-F]{6}$/i.test(url?.trim() || '')
   const getWoodName = (url) => {
     if (!url) return 'None'
+    if (url === 'original') return 'Original Material' // in older requests, no longer a choice
     const wood = woods.find(w => w.texture_url === url)
     return wood ? wood.name : 'Custom Color'
   }
