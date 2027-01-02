@@ -1,4 +1,7 @@
-"""Looks at the live setup (docker-compose.yml and Caddyfile) as a visitor. Start it with: ./test.sh live-setup"""
+"""Looks at the live setup (docker-compose.yml and Caddyfile) as a visitor.
+
+./test.sh live-setup runs it with made-up settings. On the live server: docker compose exec backend python -m tests.live_setup
+"""
 import json
 import re
 import ssl
@@ -44,9 +47,9 @@ except URLError as error:  # sometimes the connection is cut before the answer a
 else:
     raise AssertionError("The server takes messages of any size")
 
-# A new database has the catalog, and does not open with the password from before the launch
+# The database has the catalog, and does not open with the password from before the launch
 with SessionLocal() as db:
-    assert db.query(DoorDesign).count() == 17 and db.query(Wood).count() == 16
+    assert db.query(DoorDesign).count() >= 17 and db.query(Wood).count() >= 16
 try:
     create_engine(make_url(settings.DATABASE_URL).set(password="postgres")).connect()
 except OperationalError:

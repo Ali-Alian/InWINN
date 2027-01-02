@@ -51,19 +51,14 @@ services:
       args:
         VITE_API_URL: https://${ADDRESS}/api
 
-  # The only part that the internet can reach. It also gets and renews the certificate for https.
+  # The only part that the other websites on the server can reach. The shared Caddy sends the visitors here.
   proxy:
     <<: *always
     image: caddy:2-alpine
-    environment:
-      ADDRESS: ${ADDRESS}
-    ports:
-      - "80:80"
-      - "443:443"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile
-      - caddy_data:/data
-      - caddy_config:/config
+    networks: [default, websites]
+    links: [backend, frontend]  # always the ones of InWinn, even when another website has parts with these names
     depends_on:
       backend:
         condition: service_healthy
@@ -95,7 +90,12 @@ services:
       backend:
         condition: service_healthy
 
+networks:
+  default:
+    name: inwinn_private
+  websites:  # every website on the server is in this network. InWinn made it first, so it has its name.
+    name: inwinn_default
+    external: true
+
 volumes:
   postgres_data:
-  caddy_data:
-  caddy_config:

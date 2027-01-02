@@ -94,7 +94,9 @@ The text is in `frontend/src/locales/`, in one file per language: `en.json`, `ar
 
 ## The live server
 
-It needs Docker 25 or newer, at least 2 GB of memory, and the ports 80 and 443 for itself. The address in `.env` must already lead to it (an A record with its IP address), because the certificate for https is made during the first start.
+InWinn shares the server with other websites. One Caddy in `/opt/shared-caddy` has the ports 80 and 443, takes care of https for all of them, and sends every visitor to the right website. They all meet in the Docker network `inwinn_default`. InWinn made that network before the others came, so never remove it.
+
+InWinn needs Docker 25 or newer and 1 GB of free memory. The address in `.env` must already lead to the server (an A record with its IP address), because the shared Caddy gets the certificate for https in step 4.
 
 ### First start
 
@@ -120,13 +122,33 @@ It needs Docker 25 or newer, at least 2 GB of memory, and the ports 80 and 443 f
    docker compose up -d --build --wait
    ```
 
-4. Make the admin account of InWinn:
+4. Tell the shared Caddy about InWinn. Add this to `/opt/shared-caddy/conf/Caddyfile`, and also to the project where that folder comes from:
+
+   ```
+   inwinn.achomi.net {
+   	reverse_proxy inwinn-proxy-1:80
+   }
+   ```
+
+   Then let it read the file. When there is a mistake in it, Caddy says so and keeps the old rules. Correct it right away, because after a restart of the server none of the websites would open.
+
+   ```bash
+   docker exec shared-caddy-caddy-1 caddy reload --config /etc/caddy/Caddyfile
+   ```
+
+   This looks at the website like a visitor. The last line must be "The live setup works."
+
+   ```bash
+   docker compose exec backend python -m tests.live_setup
+   ```
+
+5. Make the admin account of InWinn:
 
    ```bash
    docker compose exec backend python scripts/create_admin.py
    ```
 
-5. Open the website and register with a real email address. If no email arrives, this shows why:
+6. Open the website and register with a real email address. If no email arrives, this shows why:
 
    ```bash
    docker compose logs backend | grep "Email failed"
@@ -141,7 +163,7 @@ git pull
 docker compose build --pull
 docker compose pull --ignore-buildable
 docker compose up -d --wait
-docker image prune -f
+docker image prune -f --filter label=com.docker.compose.project=inwinn  # only the old versions of InWinn
 ```
 
 ### Something does not work
@@ -163,7 +185,7 @@ docker compose exec -T db pg_restore -U postgres -d door_designer --clean --if-e
 docker compose up -d --wait
 ```
 
-To move to a new server, make the first start there and then put the backup back in the same way.
+A new server first needs the shared Caddy and its network (`docker network create inwinn_default`). Then make the first start there and put the backup back in the same way.
 
 ### New password for the database
 

@@ -1,14 +1,22 @@
 # What is different when ./test.sh live-setup tries docker-compose.yml on your computer
 services:
-  proxy:
-    ports: !override []  # the test visits the website from inside, so nothing else on your computer gets in the way
+  # Stands in for the shared Caddy of the server. The test visits the website from inside, so nothing else
+  # on your computer gets in the way.
+  shared-caddy:
+    image: caddy:2-alpine
+    command: caddy reverse-proxy --from ${ADDRESS} --to proxy:80
     networks:
       default:
         aliases:
           - ${ADDRESS}
+      websites:
+        aliases: [backend, frontend]  # like another website whose parts have the same names as the ones of InWinn
   backup:
     volumes: !override
       - backups:/backups  # never in the folder of the real backups
+
+networks:
+  websites: !override {}  # made only for the test
 
 volumes:
   backups:

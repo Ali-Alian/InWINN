@@ -1,4 +1,5 @@
-{$ADDRESS} {
+# The shared Caddy of the server takes care of https and sends the visitors of InWinn here
+:80 {
 	encode zstd gzip
 	header {
 		Strict-Transport-Security max-age=31536000
