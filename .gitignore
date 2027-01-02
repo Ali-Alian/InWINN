@@ -55,5 +55,11 @@ build/
 
 important_info.txt
 
+# Backups of the live database
+backups/
+
 # Screenshots of failed browser tests
 browser-tests/results/
+
+# Trial picture of the hallway
+tools/room/look.png

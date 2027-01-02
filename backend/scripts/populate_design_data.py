@@ -7,23 +7,27 @@ import sys
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from sqlalchemy import text
+from app.catalog import COLORS, design_rows
 from app.database import SessionLocal
 from app.models import Wood, DoorDesign, FrameDesign
 
-woods = [
-    {"id": 1, "name": "Teak Wood", "texture_url": "/design/colors/Wood1.jpg"},
-    {"id": 2, "name": "Light Oak", "texture_url": "/design/colors/Wood2.jpg"},
-    {"id": 3, "name": "Mahogany", "texture_url": "/design/colors/Wood3.jpg"},
-    {"id": 4, "name": "White Ash", "texture_url": "/design/colors/Wood4.jpg"},
-    {"id": 5, "name": "Walnut", "texture_url": "/design/colors/Wood5.jpg"},
-    {"id": 10, "name": "Dark Brown", "texture_url": "#5D4037"},
-    {"id": 11, "name": "Light Gray", "texture_url": "#BDBDBD"},
-    {"id": 12, "name": "Black", "texture_url": "#212121"},
-    {"id": 13, "name": "White", "texture_url": "#FAFAFA"},
-    {"id": 20, "name": "Realistic Oak Floor", "texture_url": "/design/colors/Wood049.jpg"},
+# The photos are made by tools/wood
+wood_names = [
+    "White Oak", "Natural Oak", "Honey Oak", "Gray Oak", "Smoked Oak", "Ash",
+    "Beech", "Cherry", "Teak", "Mahogany", "Walnut", "Wenge",
 ]
-# The id of a design is its number in the 3D model: design 1 is the mesh d_1
-door_designs = [{"id": number, "name": f"Design {number}"} for number in range(1, 17)]
+woods = [
+    *({"name": name, "texture_url": f"/design/colors/{name.lower().replace(' ', '-')}.jpg"} for name in wood_names),
+    {"name": "Dark Brown", "texture_url": "#5D4037"},
+    {"name": "Light Gray", "texture_url": "#BDBDBD"},
+    {"name": "Black", "texture_url": "#212121"},
+    {"name": "White", "texture_url": "#FAFAFA"},
+]
+woods = [
+    {"id": number, **wood, "name_ar": COLORS[wood["name"]][0], "name_fa": COLORS[wood["name"]][1]}
+    for number, wood in enumerate(woods, 1)
+]
+door_designs = [dict(zip(("id", "name", "name_ar", "name_fa"), row)) for row in design_rows()]
 frame_designs = [{"id": 1, "name": "Standard Frame"}]
 
 with SessionLocal() as db:

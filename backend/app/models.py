@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Float, Boolean, ForeignKey, DateTime, Text
+from sqlalchemy import false, Column, Integer, String, Float, Boolean, ForeignKey, DateTime, Text
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from app.database import Base
@@ -12,6 +12,8 @@ class User(Base):
     hashed_password = Column(String(255), nullable=False)
     phone_number = Column(String(20))
     
+    language = Column(String(2), nullable=True)  # en, ar or fa. Empty until the customer opens the website with languages
+
     company_name = Column(String(255), nullable=True)
     default_delivery_address = Column(Text, nullable=True)
     
@@ -34,6 +36,8 @@ class Wood(Base):
     
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String(100), nullable=False)
+    name_ar = Column(String(100), nullable=True)
+    name_fa = Column(String(100), nullable=True)
     texture_url = Column(String(500), nullable=False)
     is_active = Column(Boolean, default=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
@@ -43,6 +47,8 @@ class DoorDesign(Base):
     
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String(100), nullable=False)
+    name_ar = Column(String(100), nullable=True)
+    name_fa = Column(String(100), nullable=True)
     design_url = Column(String(500))
     is_active = Column(Boolean, default=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
@@ -96,6 +102,7 @@ class Project(Base):
     
     model_3d_id = Column(Integer, ForeignKey("models_3d.id"))
     exported_gltf_url = Column(String(500))
+    hidden_by_customer = Column(Boolean, nullable=False, server_default=false())  # the customer deleted it, InWinn keeps it
     
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
@@ -105,3 +112,26 @@ class Project(Base):
     door_design = relationship("DoorDesign")
     frame_design = relationship("FrameDesign")
     model_3d = relationship("Model3D")
+    # A request stores the address of its colors, so this finds their names
+    door_color = relationship("Wood", primaryjoin="foreign(Project.door_color_url) == Wood.texture_url", viewonly=True, uselist=False)
+    frame_color = relationship("Wood", primaryjoin="foreign(Project.frame_color_url) == Wood.texture_url", viewonly=True, uselist=False)
+
+    user_email = property(lambda self: self.user.email)
+    user_name = property(lambda self: self.user.full_name)
+
+
+def name_in(item, language):
+    """The name of a design or color. English if there is no other name."""
+    return getattr(item, f"name_{language}", None) or item.name
+
+
+def color_name(color, address, language="en"):
+    """For example "Walnut", "Black (#212121)", or the file name if InWinn no longer has the color."""
+    if not address:
+        return None
+    if not color:
+        return address.split("/")[-1]
+    name = name_in(color, language)
+    if not address.startswith("#"):
+        return name
+    return f"{name} ({address})" if language == "en" else f"{name} (\u200e{address})"  # an invisible mark keeps # in front

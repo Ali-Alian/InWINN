@@ -13,8 +13,7 @@ x-backend: &backend
       RUN pip install --no-cache-dir -r requirements-dev.txt
   environment: &settings  # these win over backend/.env
     DATABASE_URL: postgresql://postgres:postgres@db:5432/door_designer
-    SECRET_KEY: test
-    ACCESS_TOKEN_EXPIRE_MINUTES: 60
+    SECRET_KEY: only-for-the-tests-never-for-the-live-server
     SMTP_SERVER: mail.invalid
     SMTP_EMAIL: test@example.com  # emails are printed instead of sent
     SMTP_PASSWORD: none
@@ -61,20 +60,12 @@ services:
       retries: 30
     stop_grace_period: 0s
 
-  # Built and served in the same way as on the live server
+  # Built and served with the same Dockerfile as on the live server
   frontend:
     build:
       context: ./frontend
-      dockerfile_inline: |
-        FROM node:18-alpine
-        RUN npm install -g serve
-        WORKDIR /packages
-        COPY package.json package-lock.json ./
-        RUN npm ci
-        COPY . /app
-        WORKDIR /app
-        RUN rm -rf node_modules && mv /packages/node_modules . && VITE_API_URL=http://backend:8000 npm run build
-        CMD ["serve", "-s", "dist", "-l", "8080"]
+      args:
+        VITE_API_URL: http://backend:8000
     stop_grace_period: 0s
 
   browser-tests:

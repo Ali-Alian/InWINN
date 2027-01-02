@@ -1,0 +1,74 @@
+/* Measured in the pictures of light: the frame is 7.7% wide at the sides and 3.4% high at the top.
+   It is never mirrored, because the side of the handle is part of the product. */
+.door-picture {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  aspect-ratio: 578 / 1280;
+  direction: ltr;
+}
+
+.door-frame,
+.door-leaf,
+.door-light {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.door-leaf {
+  top: 3.4%;
+  left: 7.7%;
+  width: 84.6%;
+  height: 96%;
+}
+
+.door-light {
+  mix-blend-mode: multiply;
+  filter: brightness(1.45);
+}
+
+/* The handle, and the two round plates that are black holes in the picture of light */
+.door-picture i,
+.door-picture i::before,
+.door-picture i::after {
+  position: absolute;
+  background: #cfcfcb;
+}
+
+.door-picture i {
+  top: 52.3%;
+  left: 13%;
+  width: 14%;
+  height: 1.3%;
+  border-radius: 99px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 35%);
+}
+
+.door-picture i::before,
+.door-picture i::after {
+  content: '';
+  left: -18%;
+  width: 52%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.door-picture i::after {
+  transform: translateY(75%);
+}
+
+.door-picture.black-handle i {
+  top: 49.7%;
+  background: #1b1b1c;
+}
+
+.door-picture.black-handle i::before,
+.door-picture.black-handle i::after {
+  display: none;
+}

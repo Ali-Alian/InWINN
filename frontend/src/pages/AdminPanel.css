@@ -1,279 +1,232 @@
-/* Base Admin Layout */
-.admin-panel {
-  padding: 2rem;
-  max-width: 60%;
-  margin: 0 auto;
-}
-
-.admin-header {
+.admin-statuses {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 2rem;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
 }
 
-.header-actions {
-  display: flex;
-  gap: 1rem;
-}
-.header-actions .btn-secondary {
-  width: 170px;
-  height: 50px;
-  background-color: #d2d1d1;
-  color: #000000;
-  text-align: center;
-}
-
-.btn-secondary {
-  padding: 0.5rem 1rem;
-  background-color: #f3f4f6;
-  border: 1px solid #e5e7eb;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-/* Tabs */
-.admin-tabs {
-  display: flex;
-  gap: 1rem;
-  margin-bottom: 2rem;
-  border-bottom: 1px solid #e5e7eb;
-  padding-bottom: 0.5rem;
-}
-
-.admin-tabs button {
-  padding: 0.5rem 1rem;
-  border: none;
-  background: none;
-  cursor: pointer;
-  font-size: 1rem;
-  color: #6b7280;
-}
-
-.admin-tabs button.active {
-  color: #000000;
-  font-weight: 600;
-  border-bottom: 2px solid #0e29db;
-}
-
-/* Stats Grid */
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 1.5rem;
-}
-
-.stat-card {
-  background: white;
-  padding: 1.5rem;
-  border-radius: 8px;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-  text-align: center;
-}
-
-.stat-value {
-  font-size: 2rem;
-  font-weight: bold;
-  color: #4f46e5;
-  margin-top: 0.5rem;
-}
-
-/* Old Compact Admin Table (For Users) */
-.admin-table-container {
-  overflow-x: auto;
+.admin-statuses [aria-pressed='true'],
+.admin-statuses [aria-pressed='true']:hover:not(:disabled) {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--on-brand);
 }
 
 .admin-table {
-  width: 100%;
-  border-collapse: collapse;
-  background: white;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  overflow-x: auto;
+  font-size: 15px;
 }
 
-.admin-table th,
-.admin-table td {
-  padding: 12px 15px;
-  text-align: left;
-  border-bottom: 1px solid #e5e7eb;
+.admin-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.admin-table :is(th, td) {
+  padding: 16px;
+  text-align: start;
+  vertical-align: top;
 }
 
 .admin-table th {
-  background-color: #f9fafb;
+  padding-block: 12px;
+  color: var(--quiet);
+  font-size: 14px;
   font-weight: 600;
 }
 
-.status-active {
-  color: #059669;
-  background: #d1fae5;
-  padding: 4px 8px;
-  border-radius: 12px;
-  font-size: 0.875rem;
+.admin-table td {
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
 }
 
-.status-inactive {
-  color: #dc2626;
-  background: #fee2e2;
-  padding: 4px 8px;
-  border-radius: 12px;
-  font-size: 0.875rem;
+.admin-table strong {
+  font-weight: 650;
 }
 
-.btn-small {
-  padding: 6px 12px;
-  background: #4f46e5;
-  color: white;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 0.85rem;
-}
-
-.btn-small:disabled {
-  background: #9ca3af;
-  cursor: not-allowed;
-}
-
-.btn-small.btn-danger {
-  background: #dc2626;
-  margin-left: 8px;
-}
-
-/* Woods Grid */
-.woods-admin {
-  margin-top: 1rem;
-}
-
-.woods-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 1.5rem;
-  margin-top: 1rem;
-}
-
-.wood-admin-card {
-  background: white;
-  padding: 1rem;
-  border-radius: 8px;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-  text-align: center;
-}
-
-.wood-admin-card img {
-  width: 100%;
-  height: 120px;
-  object-fit: cover;
-  border-radius: 4px;
-  margin-bottom: 0.5rem;
-  background-color: #f3f4f6;
-}
-
-.wood-admin-card h4 {
-  margin: 0.5rem 0;
-  color: #1f2937;
-}
-
-
-/* ISOLATED ADVANCED PROJECTS TABLE */
-
-.custom-projects-table {
-  width: 100%;
-  border-collapse: collapse;
-  background: rgb(230, 230, 230);
-  border-radius: 8px;
-  overflow: hidden;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-}
-
-.custom-projects-table th {
-  padding: 15px 15px;
-  text-align: left;
-  background-color: #f8f9fa;
-  border-bottom: 2px solid #eaeaea;
-  color: #000000;
-  font-weight: 600;
-}
-
-.custom-projects-table td {
-  padding: 16px 20px;
-  vertical-align: middle;
-  border-bottom: 1px solid #eee;
-}
-
-.custom-projects-table tr:hover {
-  background-color: #fafafa;
-}
-
-.custom-projects-table .cell-id small, 
-.custom-projects-table .cell-info small {
-  color: #888;
-  font-size: 0.85rem;
-  margin-top: 4px;
+.admin-table small {
   display: block;
+  margin-top: 4px;
+  color: var(--quiet);
+  font-size: 13px;
 }
 
-.custom-projects-table .icon-row {
+.admin-table .badge {
+  margin-block-start: 6px;
+  margin-inline-end: 6px;
+}
+
+.admin-door {
   display: flex;
-  align-items: center;
+  gap: 12px;
+}
+
+.admin-door .door-picture {
+  flex: none;
+  width: 42px;
+  height: 93px;
+}
+
+.admin-actions {
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 6px;
-  color: #333;
 }
 
-.custom-projects-table .icon-row:last-child {
-  margin-bottom: 0;
-}
-
-.custom-projects-table .qty-highlight {
-  margin-top: 6px;
-  font-weight: 700;
-  color: #111;
-}
-
-.custom-projects-table .status-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 10px 12px;
-  border-radius: 20px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  gap: 6px;
-}
-
-.custom-projects-table .status-pickup {
-  background-color: #fff4e5;
-  color: #b26a00;
-}
-
-.custom-projects-table .status-delivery {
-  background-color: #e6f4ea;
-  color: #1e8e3e;
-}
-
-.custom-projects-table .address-text {
-  font-size: 0.85rem;
-  margin-top: 8px;
-  color: #555;
-  line-height: 1.4;
-  max-width: 220px;
-}
-
-.custom-projects-table .btn-copy {
-  background-color: #f1f5f9;
-  color: #475569;
-  border: 1px solid #cbd5e1;
-  padding: 8px 16px;
-  border-radius: 6px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
+.admin-pages {
   display: flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 24px;
 }
 
-.custom-projects-table .btn-copy:hover {
-  background-color: #e2e8f0;
-  color: #0f172a;
-  border-color: #94a3b8;
-  transform: translateY(-1px);
+.admin-numbers {
+  max-width: 480px;
+  padding: 8px 24px;
+}
+
+.admin-numbers div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 12px 0;
+}
+
+.admin-numbers div + div {
+  border-top: 1px solid var(--line);
+}
+
+.admin-numbers dd {
+  font-size: 20px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.color-form {
+  padding: 24px;
+}
+
+.color-form > small {
+  margin-inline-start: 14px;
+  color: var(--quiet);
+  font-size: 14px;
+}
+
+.color-names {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: end;
+  gap: 0 16px;
+}
+
+.color-code {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.color-code .field {
+  flex: 1;
+}
+
+.color-code i {
+  width: 46px;
+  height: 46px;
+  margin-bottom: 18px;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 14%);
+}
+
+.admin-subtitle {
+  margin: 32px 0 16px;
+}
+
+.color-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 16px;
+}
+
+.color-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: 14px;
+}
+
+.color-card > :not(i) {
+  margin-inline: 14px;
+}
+
+.color-card i {
+  height: 96px;
+  margin-bottom: 12px;
+  background-size: cover;
+  box-shadow: inset 0 -1px 0 rgb(0 0 0 / 10%);
+}
+
+.color-card h3 {
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.color-card small {
+  margin-bottom: 12px;
+  color: var(--quiet);
+  overflow-wrap: anywhere;
+}
+
+.color-card .button {
+  margin-top: auto;
+}
+
+@media (max-width: 900px) {
+  .admin-table {
+    overflow: visible;
+    border: 0;
+    background: none;
+  }
+
+  .admin-table :is(table, tbody, tr, td) {
+    display: block;
+  }
+
+  .admin-table thead {
+    display: none;
+  }
+
+  .admin-table tr {
+    margin-bottom: 16px;
+    padding: 8px 16px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+
+  .admin-table td {
+    display: flex;
+    gap: 12px;
+    padding: 10px 0;
+    border: 0;
+  }
+
+  .admin-table td + td {
+    border-top: 1px solid var(--line);
+  }
+
+  .admin-table td::before {
+    content: attr(data-title);
+    flex: 0 0 84px;
+    color: var(--quiet);
+    font-size: 14px;
+  }
+
+  .admin-table td > div {
+    min-width: 0;
+  }
+
+  .color-names {
+    grid-template-columns: 1fr;
+  }
 }

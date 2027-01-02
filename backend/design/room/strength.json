@@ -1,0 +1,8 @@
+{
+  "walls": 0.8,
+  "furniture": 0.8,
+  "floor": 1.6,
+  "soft": 0.8,
+  "around": 8.0,
+  "doors": 1.5067
+}

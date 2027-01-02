@@ -1,0 +1,86 @@
+/* A picture of the 3D room beside the form. On a phone it is a strip above it. */
+.auth-page {
+  display: flex;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--surface);
+}
+
+.auth-picture {
+  position: sticky;
+  top: 0;
+  flex: 1;
+  min-width: 0;
+  height: 100vh;
+  object-fit: cover;
+  object-position: 51% 60%;
+  background: var(--sand);
+}
+
+.auth-side {
+  display: flex;
+  flex-direction: column;
+  width: 520px;
+  flex: none;
+}
+
+.auth-side header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 32px;
+}
+
+.auth-side main {
+  width: 100%;
+  max-width: 424px;
+  margin: auto;
+  padding: 24px 32px 64px;
+}
+
+.auth-side h1 {
+  margin-bottom: 24px;
+}
+
+.auth-side main > p {
+  margin-bottom: 20px;
+  color: var(--quiet);
+}
+
+.auth-side main > p.auth-end {
+  margin: 24px 0 0;
+}
+
+.field-link {
+  display: block;
+  margin: -6px 0 20px;
+  font-size: 14px;
+}
+
+@media (max-width: 900px) {
+  .auth-page {
+    flex-direction: column;
+  }
+
+  .auth-picture {
+    position: static;
+    flex: none;
+    width: 100%;
+    height: 190px;
+    object-position: 50% 42%;
+  }
+
+  .auth-side {
+    width: 100%;
+    flex: 1;
+  }
+
+  .auth-side header {
+    padding: 8px 16px;
+  }
+
+  .auth-side main {
+    margin: 0 auto;
+    padding: 20px 16px 48px;
+  }
+}

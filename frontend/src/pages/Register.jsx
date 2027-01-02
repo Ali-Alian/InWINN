@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
+import { Trans, useTranslation } from 'react-i18next'
 import { useAuthStore } from '../store/authStore'
-import './Register.css'
+import AuthPage from '../components/AuthPage'
+import { tell } from '../messages'
 
 function Register() {
   const [formData, setFormData] = useState({
@@ -16,27 +18,19 @@ function Register() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const navigate = useNavigate()
+  const { t } = useTranslation()
   const register = useAuthStore((state) => state.register)
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target
-    setFormData((prev) => ({
-      ...prev,
-      [name]: type === 'checkbox' ? checked : value,
-    }))
+    setFormData((prev) => ({ ...prev, [name]: type === 'checkbox' ? checked : value }))
   }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
-
     if (formData.password !== formData.confirm_password) {
-      setError('Passwords do not match')
-      return
-    }
-
-    if (!formData.accept_terms || !formData.accept_privacy) {
-      setError('You must accept terms and conditions and privacy policy')
+      setError(t('register.passwordsDiffer'))
       return
     }
 
@@ -45,114 +39,45 @@ function Register() {
     setLoading(false)
 
     if (result.success) {
+      tell(t('register.done'))
       navigate('/login')
     } else {
       setError(result.error)
     }
   }
 
-  return (
-    <div className="register-container">
-      <div className="register-card">
-        <h1>Door Designer</h1>
-        <h2>Create Account</h2>
-        {error && <div className="error-message">{error}</div>}
-        <form onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label htmlFor="full_name">Full Name</label>
-            <input
-              type="text"
-              id="full_name"
-              name="full_name"
-              value={formData.full_name}
-              onChange={handleChange}
-              required
-            />
-          </div>
-          <div className="form-group">
-            <label htmlFor="email">Email</label>
-            <input
-              type="email"
-              id="email"
-              name="email"
-              value={formData.email}
-              onChange={handleChange}
-              required
-            />
-          </div>
-          <div className="form-group">
-            <label htmlFor="phone_number">Phone Number</label>
-            <input
-              type="tel"
-              id="phone_number"
-              name="phone_number"
-              value={formData.phone_number}
-              onChange={handleChange}
-            />
-          </div>
-          <div className="form-group">
-            <label htmlFor="password">Password</label>
-            <input
-              type="password"
-              id="password"
-              name="password"
-              value={formData.password}
-              onChange={handleChange}
-              required
-            />
-          </div>
-          <div className="form-group">
-            <label htmlFor="confirm_password">Confirm Password</label>
-            <input
-              type="password"
-              id="confirm_password"
-              name="confirm_password"
-              value={formData.confirm_password}
-              onChange={handleChange}
-              required
-            />
-          </div>
-          <div className="checkbox-group">
-            <label>
-              <input
-                type="checkbox"
-                name="accept_terms"
-                checked={formData.accept_terms}
-                onChange={handleChange}
-                required
-              />
-              I accept the terms and conditions
-            </label>
-          </div>
-          <div className="checkbox-group">
-            <label>
-              <input
-                type="checkbox"
-                name="accept_privacy"
-                checked={formData.accept_privacy}
-                onChange={handleChange}
-                required
-              />
-              I accept the privacy policy
-            </label>
-          </div>
-          <button type="submit" disabled={loading}>
-            {loading ? 'Creating account...' : 'Register'}
-          </button>
-        </form>
-        <p className="login-link">
-          Already have an account? <Link to="/login">Login here</Link>
-        </p>
-      </div>
+  const field = (name, options) => (
+    <div className="field">
+      <label htmlFor={name}>{t(`register.${name}`)}</label>
+      <input id={name} name={name} value={formData[name]} onChange={handleChange} {...options} />
+      {options.minLength && <small>{t('register.passwordHint')}</small>}
     </div>
+  )
+  const box = (name, address) => (
+    <label className="check">
+      <input type="checkbox" name={name} checked={formData[name]} onChange={handleChange} required />
+      <span><Trans i18nKey={`register.${name}`} components={{ a: <Link className="link" to={address} target="_blank" /> }} /></span>
+    </label>
+  )
+
+  return (
+    <AuthPage title={t('register.title')}>
+      <form onSubmit={handleSubmit}>
+        {field('full_name', { type: 'text', required: true, maxLength: 255, autoComplete: 'name' })}
+        {field('email', { type: 'email', required: true, autoComplete: 'email' })}
+        {field('phone_number', { type: 'tel', maxLength: 20, autoComplete: 'tel' })}
+        {field('password', { type: 'password', required: true, minLength: 8, autoComplete: 'new-password' })}
+        {field('confirm_password', { type: 'password', required: true, autoComplete: 'new-password' })}
+        {box('accept_terms', '/terms')}
+        {box('accept_privacy', '/privacy')}
+        {error && <div className="message wrong" role="alert" style={{ marginTop: 12 }}>{error}</div>}
+        <button type="submit" className="button wide" style={{ marginTop: 12 }} disabled={loading}>
+          {loading ? t('register.submitting') : t('register.submit')}
+        </button>
+      </form>
+      <p className="auth-end">{t('register.haveAccount')} <Link className="link" to="/login">{t('register.login')}</Link></p>
+    </AuthPage>
   )
 }
 
 export default Register
-
-
-
-
-
-
-

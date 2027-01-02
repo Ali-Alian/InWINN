@@ -2,18 +2,16 @@
 import re
 
 import pytest
-from fastapi.routing import APIRoute
 
 from app.main import app
-from helpers import known_bug
 
 # Everything else needs a login. Add a route here only if strangers may use it.
 PUBLIC = {
     "/", "/api/auth/register", "/api/auth/verify-email", "/api/auth/login",
-    "/api/auth/forgot-password", "/api/auth/reset-password",
+    "/api/auth/resend-verification", "/api/auth/forgot-password", "/api/auth/reset-password",
 }
-ROUTES = [(method, route.path) for route in app.routes if isinstance(route, APIRoute) for method in sorted(route.methods)]
-FOR_ADMINS = [(method, path) for method, path in ROUTES if path.startswith("/api/admin/") and "make-first" not in path] + [
+ROUTES = [(method.upper(), path) for path, methods in app.openapi()["paths"].items() for method in methods]
+FOR_ADMINS = [(method, path) for method, path in ROUTES if path.startswith("/api/admin/")] + [
     ("POST", "/api/woods/"), ("DELETE", "/api/woods/{wood_id}"),
     ("POST", "/api/designs/door"), ("POST", "/api/designs/frame"), ("POST", "/api/models/"),
 ]
@@ -44,19 +42,12 @@ def allowed_website(client, website):
 
 def test_our_website_may_use_the_api(client):
     assert allowed_website(client, "http://localhost:5173")
+    assert allowed_website(client, "http://frontend.test")  # FRONTEND_URL
 
 
-@known_bug("every website on the internet may use the API")
 def test_other_websites_may_not_use_the_api(client):
     assert not allowed_website(client, "https://evil.example.com")
 
 
-@known_bug("the make-first-admin route still exists")
 def test_make_first_admin_is_gone(admin):
     assert admin.post("/api/admin/make-first-admin").status_code == 404
-
-
-def test_make_first_admin_refuses_when_there_is_an_admin(customer, admin):
-    """Delete this test together with the route."""
-    assert customer.post("/api/admin/make-first-admin").status_code == 403
-    assert customer.get("/api/auth/me").json()["is_admin"] is False

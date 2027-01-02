@@ -11,7 +11,7 @@ import smtplib
 import pytest
 from sqlalchemy import create_engine, make_url, text
 
-from helpers import PASSWORD, numbers
+from helpers import DOOR, PASSWORD, numbers
 
 local = make_url(os.environ["DATABASE_URL"])
 
@@ -22,13 +22,13 @@ with create_engine(local, isolation_level="AUTOCOMMIT").connect() as connection:
 # These win over backend/.env
 os.environ.update({
     "DATABASE_URL": local.set(database="door_designer_test").render_as_string(hide_password=False),
-    "SECRET_KEY": "test",
+    "SECRET_KEY": "only-for-the-tests-never-for-the-live-server",
     "SMTP_EMAIL": "test@example.com",  # emails are printed, not sent
     "SMTP_PASSWORD": "not-a-password",
     "SMTP_SERVER": "mail.invalid",
     "FRONTEND_URL": "http://frontend.test",
     "EMAIL_VERIFICATION": "true",  # as on the live server
-    "ACCESS_TOKEN_EXPIRE_MINUTES": "60",
+    "REQUESTS_EMAIL": "",  # the tests that need it switch it on
 })
 
 from alembic import command  # noqa: E402, the settings above must come first
@@ -81,12 +81,11 @@ class Account(TestClient):
             session.add(user)
             session.commit()
             self.id, self.email, self.full_name = user.id, user.email, user.full_name
-        super().__init__(app, raise_server_exceptions=False, headers={
-            "Authorization": f"Bearer {create_access_token({'sub': self.email})}",
-        })
+            token = create_access_token(user)
+        super().__init__(app, raise_server_exceptions=False, headers={"Authorization": f"Bearer {token}"})
 
     def send_request(self, **fields):
-        answer = self.post("/api/projects/", json={"name": "Hotel", "door_design_id": 3, "quantity": 2, **fields})
+        answer = self.post("/api/projects/", json={**DOOR, **fields})
         assert answer.status_code == 201, answer.text
         return answer.json()
 
@@ -120,7 +119,7 @@ def emails(capsys):
     """The emails sent since the last call, as a list of (to, subject, text)."""
     def read():
         printed = capsys.readouterr().out
-        return re.findall(r"MOCK EMAIL TO: (.*)\nSUBJECT: (.*)\nBODY:\n(.*?)\n\*{40}", printed, re.DOTALL)
+        return re.findall(r"MOCK EMAIL TO: ([^\n]*)\nSUBJECT: ([^\n]*)\nBODY:\n(.*?)\n\*{40}", printed, re.DOTALL)
     return read
 
 

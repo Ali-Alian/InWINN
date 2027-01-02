@@ -1,52 +1,45 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
-import api from '../api/api'
+import { useTranslation } from 'react-i18next'
+import api, { errorText } from '../api/api'
+import AuthPage from '../components/AuthPage'
 
 function VerifyEmail() {
   const [searchParams] = useSearchParams()
   const token = searchParams.get('token')
   const navigate = useNavigate()
-  const [status, setStatus] = useState('Verifying your email...')
-  const [isSuccess, setIsSuccess] = useState(false)
+  const { t } = useTranslation()
+  const [done, setDone] = useState(false)
+  const [error, setError] = useState('')
   const sent = useRef(false)
 
   useEffect(() => {
-    if (!token) {
-      setStatus('Invalid or missing verification token.')
-      return
-    }
     // The link works only once, and the local start runs this twice (React StrictMode)
-    if (sent.current) return
+    if (!token || sent.current) return
     sent.current = true
 
     const verifyToken = async () => {
       try {
         await api.post('/api/auth/verify-email', { token })
-        setStatus('Email successfully verified! You can now log in.')
-        setIsSuccess(true)
+        setDone(true)
         setTimeout(() => navigate('/login'), 3000)
       } catch (err) {
-        setStatus(err.response?.data?.detail || 'Verification failed. The link may be expired.')
+        setError(errorText(err))
       }
     }
 
     verifyToken()
   }, [token, navigate])
 
+  const problem = token ? error : t('verify.badLink')
   return (
-    <div className="auth-container">
-      <div className="auth-form" style={{ textAlign: 'center' }}>
-        <h2>Email Verification</h2>
-        <p style={{ marginTop: '1rem', color: isSuccess ? '#166534' : '#991b1b', fontWeight: 'bold' }}>
-          {status}
-        </p>
-        <div style={{ marginTop: '2rem' }}>
-          <Link to="/login" className="btn-primary" style={{ textDecoration: 'none', padding: '0.75rem 1.5rem', display: 'inline-block' }}>
-            Go to Login
-          </Link>
-        </div>
+    <AuthPage title={t('verify.title')}>
+      <div className={`message ${problem ? 'wrong' : ''}`} role={problem ? 'alert' : 'status'}>
+        {problem || (done ? t('verify.done') : t('verify.working'))}
       </div>
-    </div>
+      <Link to="/login" className="button wide">{t('verify.login')}</Link>
+    </AuthPage>
   )
 }
+
 export default VerifyEmail

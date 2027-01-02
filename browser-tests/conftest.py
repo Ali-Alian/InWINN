@@ -5,6 +5,7 @@ Every test makes its own customer, so the tests never get in each other's way.
 """
 import os
 import re
+import time
 from itertools import count
 from pathlib import Path
 
@@ -57,7 +58,7 @@ class Account:
     def send_request(self, **data):
         return self.api("POST", "/projects/", **{
             "name": "Hotel", "company_name": "Doors & Co", "client_full_name": "Test Customer", "client_phone": "+971501234567",
-            "door_design_id": 3, "quantity": 2, "delivery_method": "pickup", **data,
+            "door_design_id": 3, "door_color_url": "/design/colors/walnut.jpg", "frame_color_url": "#212121", "quantity": 2, "delivery_method": "pickup", **data,
         })
 
 
@@ -65,10 +66,24 @@ def new_email():
     return f"browser{os.getpid()}-{next(numbers)}@example.com"
 
 
+def emails_to(email, count=1):
+    """The emails that somebody got. The app sends them a moment after its answer, so this waits for them."""
+    for _ in range(100):
+        found = EMAILS.read_text().split(f"MOCK EMAIL TO: {email}\n")[1:]
+        if len(found) >= count and "\n****" in found[-1]:
+            break
+        time.sleep(0.1)
+    return [text.split("\n****")[0] for text in found]
+
+
 def link_for(email, page):
     """The newest link that was emailed to somebody: link_for(email, "verify-email")"""
-    links = re.findall(rf"MOCK EMAIL TO: {re.escape(email)}\n(?:(?!\*\*\*\*).*\n)*?.*?(http\S+/{page}\?token=\S+)", EMAILS.read_text())
-    return links[-1]
+    for _ in range(50):
+        links = re.findall(rf"http\S+/{page}\?token=\S+", "\n".join(emails_to(email)))
+        if links:
+            return links[-1]
+        time.sleep(0.1)
+    raise AssertionError(f"No email with a link to {page}")
 
 
 def register(email, name="Test Customer"):
@@ -107,26 +122,29 @@ def problems():
     return []
 
 
-@pytest.fixture
-def dialogs():
-    """The text of every alert and question box. They are answered with OK."""
-    return []
+def answer(page, button):
+    """Clicks a button in the question box and returns the text of the question."""
+    box = page.get_by_role("dialog")
+    question = box.locator("p").inner_text()
+    box.get_by_role("button", name=button, exact=True).click()
+    expect(box).to_have_count(0)
+    return question
 
 
 @pytest.fixture(autouse=True)
-def watch(page, other_websites, problems, dialogs):
+def watch(page, other_websites, problems):
     def outside(route):
         other_websites.append(route.request.url)
         route.abort()
 
-    def answer(dialog):
-        dialogs.append(dialog.message)
+    def refuse(dialog):  # the app has its own boxes, see frontend/src/messages.js
+        problems.append(f"A box of the browser: {dialog.message}")
         dialog.accept()
 
     page.route(lambda url: not url.startswith((WEBSITE, API, "blob:", "data:")), outside)
     page.on("console", lambda message: problems.append(message.text) if message.type == "error" else None)
     page.on("pageerror", lambda error: problems.append(str(error)))
-    page.on("dialog", answer)
+    page.on("dialog", refuse)
     yield
     assert problems == []
     assert other_websites == []  # the app must not depend on other websites
@@ -140,6 +158,6 @@ def log_in(page):
         page.get_by_label("Email").fill(account.email)
         page.get_by_label("Password").fill(PASSWORD)
         page.get_by_role("button", name="Login").click()
-        expect(page.get_by_role("heading", name="My Projects")).to_be_visible()
-        expect(page.get_by_text("Loading projects...")).to_have_count(0)
+        expect(page.get_by_role("heading", name="My Requests")).to_be_visible()
+        expect(page.get_by_text("Loading...")).to_have_count(0)
     return log_in

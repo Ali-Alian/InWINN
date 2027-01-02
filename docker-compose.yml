@@ -1,53 +1,101 @@
-version: '3.8'
+# The live server. "The live server" in README.md explains how to start and update it.
+# The settings are in the file .env next to this one, which is never in the repository.
+
+x-always: &always
+  restart: always
+  logging:
+    driver: local  # throws old logs away, so that they never fill the disk
+
+x-check: &check  # every 2 seconds during the start, then once a minute
+  interval: 1m
+  start_period: 5m
+  start_interval: 2s
 
 services:
   db:
+    <<: *always
     image: postgres:15-alpine
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?is missing in .env}
       POSTGRES_DB: door_designer
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    restart: always
+    healthcheck:
+      <<: *check
+      test: pg_isready -h localhost -U postgres -d door_designer
 
   backend:
+    <<: *always
     build: ./backend
-    ports:
-      - "8000"
-    restart: always
+    environment:
+      DATABASE_URL: postgresql://postgres:${DB_PASSWORD}@db:5432/door_designer
+      FRONTEND_URL: https://${ADDRESS:?is missing in .env}
+      SECRET_KEY: ${SECRET_KEY:?is missing in .env}
+      SMTP_EMAIL: ${SMTP_EMAIL:?is missing in .env}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:?is missing in .env}
+      SMTP_SERVER:  # this one and the next only for a mailbox that is not at Gmail
+      SMTP_PORT:
+      REQUESTS_EMAIL: ${REQUESTS_EMAIL:?is missing in .env}
+      PYTHONUNBUFFERED: 1  # errors appear in the log right away
+    healthcheck:
+      <<: *check
+      test: python -c "import urllib.request as web; web.urlopen('http://localhost:8000')"
     depends_on:
-      - db
-    env_file:
-      - ./backend/.env
+      db:
+        condition: service_healthy
 
   frontend:
-    build: 
+    <<: *always
+    build:
       context: ./frontend
       args:
-        - VITE_API_URL=https://inwinn.achomi.net/api
-    ports:
-      - "8080"
-    restart: always
-    depends_on:
-      - backend
+        VITE_API_URL: https://${ADDRESS}/api
+
+  # The only part that the other websites on the server can reach. The shared Caddy sends the visitors here.
   proxy:
+    <<: *always
     image: caddy:2-alpine
-    restart: always
-    ports:
-      - "80:80"
-      - "443:443"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile
-      - caddy_data:/data
-      - caddy_config:/config
+    networks: [default, websites]
+    links: [backend, frontend]  # always the ones of InWinn, even when another website has parts with these names
     depends_on:
-      - frontend
-      - backend
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_started
 
+  # Saves the whole database once a day in the folder "backups", one file for each day of the week
+  backup:
+    <<: *always
+    image: postgres:15-alpine
+    environment:
+      PGPASSWORD: ${DB_PASSWORD}
+    volumes:
+      - ./backups:/backups
+    command:
+      - sh
+      - -c
+      - |
+        while true; do
+          until pg_dump -h db -U postgres -Fc -f /backups/unfinished door_designer; do sleep 1m; done
+          mv /backups/unfinished "/backups/$$(date +%A).dump"
+          sleep 1d
+        done
+    healthcheck:
+      <<: *check
+      test: find /backups -name '*.dump' -mtime -2 | grep -q .  # unhealthy when there was no backup for two days
+    stop_grace_period: 1s
+    depends_on:
+      backend:
+        condition: service_healthy
+
+networks:
+  default:
+    name: inwinn_private
+  websites:  # every website on the server is in this network. InWinn made it first, so it has its name.
+    name: inwinn_default
+    external: true
 
 volumes:
   postgres_data:
-  caddy_data:
-  caddy_config:
-

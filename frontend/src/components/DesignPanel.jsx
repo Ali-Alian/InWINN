@@ -1,161 +1,75 @@
-import { useState } from 'react'
-import { designPictureUrl, swatchUrl, TOTAL_DESIGNS } from '../webAssets'
+import { useTranslation } from 'react-i18next'
+import { nameOf } from '../format'
+import { designPictureUrl, isPlainColor, swatchUrl, TOTAL_DESIGNS } from '../webAssets'
 import './DesignPanel.css'
 
-function DesignPanel({ project, woods, doorDesigns, frameDesigns, models3D, onUpdate }) {
-  const [activeTab, setActiveTab] = useState('door')
+function Colors({ title, woods, selected, onSelect }) {
+  const name = nameOf(woods.find((wood) => wood.texture_url === selected))
+  return (
+    <section role="group" aria-label={title}>
+      <h2>{title} <span>{name}</span></h2>
+      <div className="color-list">
+        {woods.map((wood) => (
+          <button
+            key={wood.id}
+            type="button"
+            className="color-item"
+            aria-pressed={wood.texture_url === selected}
+            onClick={() => onSelect(wood)}
+          >
+            {isPlainColor(wood.texture_url)
+              ? <i style={{ backgroundColor: wood.texture_url }} />
+              : <i><img src={swatchUrl(wood.texture_url)} alt="" /></i>}
+            <span>{nameOf(wood)}</span>
+          </button>
+        ))}
+      </div>
+    </section>
+  )
+}
 
-  if (!project) return null
-
-  const isHexColor = (url) => /^#[0-9A-F]{6}$/i.test(url?.trim() || '')
-
+function DesignPanel({ project, woods, doorDesigns, onUpdate, onContinue }) {
+  const { t } = useTranslation()
   const selectedId = project.door_design_id || 1
-
-  const handlePrev = () => {
-    const next = ((selectedId - 2 + TOTAL_DESIGNS) % TOTAL_DESIGNS) + 1
-    onUpdate({ door_design_id: next })
-  }
-
-  const handleNext = () => {
-    const next = (selectedId % TOTAL_DESIGNS) + 1
-    onUpdate({ door_design_id: next })
-  }
+  const designName = (id) => nameOf(doorDesigns.find((design) => design.id === id)) || `${t('request.design')} ${id}`
 
   return (
-    <div className="design-panel">
-      <div className="panel-tabs">
-        <button className={activeTab === 'door'  ? 'active' : ''} onClick={() => setActiveTab('door')}>Door</button>
-        <button className={activeTab === 'frame' ? 'active' : ''} onClick={() => setActiveTab('frame')}>Frame</button>
-        <button className={activeTab === 'size'  ? 'active' : ''} onClick={() => setActiveTab('size')}>Size</button>
+    <aside className="design-panel">
+      <div className="panel-choices">
+        <section role="group" aria-label={t('request.design')}>
+          <h2>{t('request.design')} <span>{designName(selectedId)}</span></h2>
+          <div className="design-list">
+            {Array.from({ length: TOTAL_DESIGNS }, (_, i) => i + 1).map((id) => (
+              <button
+                key={id}
+                type="button"
+                className="design-item"
+                aria-pressed={id === selectedId}
+                onClick={() => onUpdate({ door_design_id: id })}
+              >
+                <img src={designPictureUrl(id)} alt="" width="240" height="533" />
+                <span>{designName(id)}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+        <Colors
+          title={t('request.doorColor')}
+          woods={woods}
+          selected={project.door_color_url}
+          onSelect={(wood) => onUpdate({ wood_id: wood.id, door_color_url: wood.texture_url })}
+        />
+        <Colors
+          title={t('request.frameColor')}
+          woods={woods}
+          selected={project.frame_color_url}
+          onSelect={(wood) => onUpdate({ frame_color_url: wood.texture_url })}
+        />
       </div>
-
-      <div className="panel-content">
-
-        {/* ── DOOR TAB ─────────────────────────────────────────────── */}
-        {activeTab === 'door' && (
-          <div className="panel-section">
-
-            {/* ── Door Design selector ─────────────────────────────── */}
-            <h3>Door Design</h3>
-
-            {/* Arrow navigation row */}
-            <div className="design-nav">
-              <button className="design-nav-btn" onClick={handlePrev}>‹</button>
-              <span className="design-nav-counter">Design {selectedId} / {TOTAL_DESIGNS}</span>
-              <button className="design-nav-btn" onClick={handleNext}>›</button>
-            </div>
-
-            {/* Scrollable grid of all 16 designs */}
-            <div className="design-grid-scroll">
-              <div className="design-grid">
-                {Array.from({ length: TOTAL_DESIGNS }, (_, i) => {
-                  const id       = i + 1
-                  const match    = doorDesigns.find(d => d.id === id)
-                  const isActive = selectedId === id
-                  return (
-                    <div
-                      key={id}
-                      className={`design-item ${isActive ? 'selected' : ''}`}
-                      onClick={() => onUpdate({ door_design_id: id })}
-                      title={match?.name || `Design ${id}`}
-                    >
-                      <img src={designPictureUrl(id)} alt="" />
-                      <span>{match?.name || `Design ${id}`}</span>
-                    </div>
-                  )
-                })}
-              </div>
-            </div>
-
-            {/* ── Door color ────────────────────────────────────────── */}
-            <h3 style={{ marginTop: '1.5rem' }}>Door Color</h3>
-            <div className="wood-grid">
-              {woods.map((wood) => (
-                <div
-                  key={wood.id}
-                  className={`wood-item ${project.wood_id === wood.id ? 'selected' : ''}`}
-                  onClick={() => onUpdate({ wood_id: wood.id, door_color_url: wood.texture_url })}
-                >
-                  {isHexColor(wood.texture_url) ? (
-                    <div style={{
-                      width: '100%', height: '80px',
-                      backgroundColor: wood.texture_url,
-                      border: '2px solid #ddd', borderRadius: '4px',
-                      marginBottom: '0.5rem',
-                    }} />
-                  ) : (
-                    <img src={swatchUrl(wood.texture_url)} alt={wood.name} />
-                  )}
-                  <span>{wood.name}</span>
-                </div>
-              ))}
-            </div>
-
-          </div>
-        )}
-
-        {/* ── FRAME TAB ────────────────────────────────────────────── */}
-        {activeTab === 'frame' && (
-          <div className="panel-section">
-            <h3>Frame Color</h3>
-            <div className="wood-grid">
-              {woods.map((wood) => (
-                <div
-                  key={wood.id}
-                  className={`wood-item ${project.frame_color_url === wood.texture_url ? 'selected' : ''}`}
-                  onClick={() => onUpdate({ frame_color_url: wood.texture_url })}
-                >
-                  {isHexColor(wood.texture_url) ? (
-                    <div style={{
-                      width: '100%', height: '80px',
-                      backgroundColor: wood.texture_url,
-                      border: '2px solid #ddd', borderRadius: '4px',
-                      marginBottom: '0.5rem',
-                    }} />
-                  ) : (
-                    <img src={swatchUrl(wood.texture_url)} alt={wood.name} />
-                  )}
-                  <span>{wood.name}</span>
-                </div>
-              ))}
-            </div>
-            <h3>Frame Thickness</h3>
-            <input
-              type="range" min="0.05" max="0.2" step="0.01"
-              value={project.frame_thickness}
-              onChange={(e) => onUpdate({ frame_thickness: parseFloat(e.target.value) })}
-            />
-            <span>{project.frame_thickness}m</span>
-          </div>
-        )}
-
-        {/* ── SIZE TAB ─────────────────────────────────────────────── */}
-        {activeTab === 'size' && (
-          <div className="panel-section">
-            <h3>Door Dimensions</h3>
-            <div className="input-group">
-              <label>Width (m)</label>
-              <input type="number" min="0.5" max="2" step="0.1"
-                value={project.door_width}
-                onChange={(e) => onUpdate({ door_width: parseFloat(e.target.value) })} />
-            </div>
-            <div className="input-group">
-              <label>Height (m)</label>
-              <input type="number" min="1.5" max="3" step="0.1"
-                value={project.door_height}
-                onChange={(e) => onUpdate({ door_height: parseFloat(e.target.value) })} />
-            </div>
-            <div className="input-group">
-              <label>Thickness (m)</label>
-              <input type="number" min="0.02" max="0.1" step="0.01"
-                value={project.door_thickness}
-                onChange={(e) => onUpdate({ door_thickness: parseFloat(e.target.value) })} />
-            </div>
-          </div>
-        )}
-
+      <div className="panel-footer">
+        <button type="button" className="button wide" onClick={onContinue}>{t('designer.send')}</button>
       </div>
-    </div>
+    </aside>
   )
 }
 

@@ -6,7 +6,6 @@ from pathlib import Path
 import pytest
 
 from app.models import DoorDesign, FrameDesign, Model3D, Wood
-from helpers import known_bug
 
 CATALOG = [
     ("/api/woods/", Wood, {"name": "Test color", "texture_url": "#123456"}),
@@ -43,17 +42,30 @@ def test_delete_a_color(admin, customer):
     assert admin.delete(f"/api/woods/{color['id']}").status_code == 404
 
 
-@known_bug("deleting a color that is in use crashes the server")
 def test_delete_a_color_in_use(admin, customer, db):
     color = admin.post("/api/woods/", json={"name": "Used color", "texture_url": "#ABCDEF"}).json()
-    request = customer.send_request(wood_id=color["id"])
-    assert admin.delete(f"/api/woods/{color['id']}").status_code < 500
-    assert customer.get(f"/api/projects/{request['id']}").json()["door_color_url"] == request["door_color_url"]
+    request = customer.send_request(door_color_url="#ABCDEF")
+    assert request["wood_id"] == color["id"]
+    assert admin.delete(f"/api/woods/{color['id']}").status_code == 204
+    assert customer.get(f"/api/projects/{request['id']}").json() == request
+    [listed] = [item for item in admin.get("/api/admin/projects").json()["items"] if item["id"] == request["id"]]
+    assert listed["door_color"]["name"] == "Used color"
 
 
-def test_all_16_designs_are_in_the_catalog(customer):
+@pytest.mark.parametrize("color", ["red", "#12345", "https://example.com/wood.jpg", ""])
+def test_a_color_is_a_code_or_one_of_our_photos(admin, color):
+    assert admin.post("/api/woods/", json={"name": "Wrong", "texture_url": color}).status_code == 422
+
+
+def test_all_17_designs_are_in_the_catalog(customer):
     names = {design["id"]: design["name"] for design in customer.get("/api/designs/door").json()}
-    assert {number: names.get(number) for number in range(1, 17)} == {number: f"Design {number}" for number in range(1, 17)}
+    assert all(names[number].startswith(f"D{number} ") for number in range(1, 18))  # the number in the name is the number in the 3D model
+
+
+def test_wood_comes_before_plain_colors(customer):
+    colors = [color["texture_url"] for color in customer.get("/api/woods/").json()]
+    photos = [color for color in colors if color.startswith("/")]
+    assert len(photos) >= 10 and colors[:len(photos)] == photos
 
 
 def test_every_color_picture_exists(client, customer):
@@ -74,9 +86,13 @@ def test_missing_files_and_private_files(client):
     assert client.get("/design/%2e%2e/app/config.py").status_code == 404
 
 
-def test_the_3d_file_has_the_frame_the_hardware_and_all_16_doors():
-    with Path("design/new_set.glb").open("rb") as file:
-        size = struct.unpack("<12xI4x", file.read(20))[0]
-        names = {node.get("name") for node in json.loads(file.read(size))["nodes"]}
+def parts_in(file):
+    with Path(file).open("rb") as opened:
+        size = struct.unpack("<12xI4x", opened.read(20))[0]
+        return {node.get("name") for node in json.loads(opened.read(size))["nodes"]}
+
+
+def test_the_3d_files_have_all_17_doors_with_frame_and_handle():
     parts = {"frame", "frame_2", "top_hinges", "center_hinges", "bottom_hinges", "door_handel"}
-    assert parts | {f"d_{number}" for number in range(1, 17)} <= names
+    assert parts | {f"d_{number}" for number in range(1, 17)} <= parts_in("design/new_set.glb")
+    assert {"d_17", "d17_frame", "d17_handle"} <= parts_in("design/doors/door_17.glb")

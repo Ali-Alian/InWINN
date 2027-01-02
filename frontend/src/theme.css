@@ -1,0 +1,26 @@
+/* All colors of the website, in one place. When InWinn has its own colors, change them here
+   (--brand first) and every page follows. The 3D room is not affected. */
+:root {
+  --brand: #232a26; /* main buttons, the chosen tab, the name in the header */
+  --brand-hover: #3a423d;
+  --on-brand: #fff; /* text on top of --brand */
+  --focus: #2f6f5e; /* the ring around a field or button that is being used */
+
+  --page: #f4f1eb; /* behind everything */
+  --sand: #e9e5de; /* quiet areas, such as the wall behind a door */
+  --surface: #fff; /* cards and fields */
+  --line: #e0dbd2;
+  --field-line: #8d8a82;
+
+  --ink: #232a26;
+  --quiet: #5f6963;
+
+  --waiting: #7a5310;
+  --waiting-back: #f8ebcd;
+  --good: #24593f;
+  --good-back: #dcebe0;
+  --bad: #9c2f22;
+  --bad-back: #f8e3de;
+  --off: #535a55;
+  --off-back: #e8e6e1;
+}

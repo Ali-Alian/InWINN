@@ -1,74 +1,109 @@
-import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useAuthStore } from '../store/authStore'
-import api from '../api/api'
+import api, { errorText } from '../api/api'
+import Modal from '../components/Modal'
+import LegalLinks from '../components/LegalLinks'
+import Page from '../components/Page'
+import { tell } from '../messages'
 
-function Settings() {
-  const { user, fetchUser } = useAuthStore()
-  const navigate = useNavigate()
-  
-  const [formData, setFormData] = useState({
-    full_name: '',
-    phone_number: '',
-    company_name: '',
-    default_delivery_address: ''
-  })
-  const [message, setMessage] = useState('')
-
-  useEffect(() => {
-    if (user) {
-      setFormData({
-        full_name: user.full_name || '',
-        phone_number: user.phone_number || '',
-        company_name: user.company_name || '',
-        default_delivery_address: user.default_delivery_address || ''
-      })
-    }
-  }, [user])
+// Apple and Google ask for this in every app with accounts
+function DeleteAccount() {
+  const [open, setOpen] = useState(false)
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const logout = useAuthStore((state) => state.logout)
+  const { t } = useTranslation()
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    setError('')
     try {
-      await api.put('/api/auth/me', formData)
-      await fetchUser() // Update global state
-      setMessage('Profile updated successfully!')
-      setTimeout(() => navigate('/dashboard'), 2000)
+      await api.post('/api/auth/delete-account', { password })
+      logout() // goes to the login page
     } catch (err) {
-      setMessage('Failed to update profile.')
+      setError(errorText(err))
     }
   }
 
   return (
-    <div className="auth-container">
-      <form onSubmit={handleSubmit} className="auth-form" style={{ maxWidth: '500px' }}>
-        <h2>Profile Settings</h2>
-        
-        <div className="form-group">
-          <label>Full Name</label>
-          <input type="text" value={formData.full_name} onChange={(e) => setFormData({...formData, full_name: e.target.value})} required />
-        </div>
-        
-        <div className="form-group">
-          <label>Phone Number</label>
-          <input type="tel" value={formData.phone_number} onChange={(e) => setFormData({...formData, phone_number: e.target.value})} />
-        </div>
-
-        <div className="form-group">
-          <label>Default Company Name</label>
-          <input type="text" value={formData.company_name} onChange={(e) => setFormData({...formData, company_name: e.target.value})} />
-        </div>
-
-        <div className="form-group">
-          <label>Default Delivery Address</label>
-          <textarea rows="3" value={formData.default_delivery_address} onChange={(e) => setFormData({...formData, default_delivery_address: e.target.value})} />
-        </div>
-
-        <button type="submit" className="btn-primary" style={{ width: '100%', marginTop: '1rem' }}>Save Settings</button>
-        <button type="button" className="btn-secondary" onClick={() => navigate('/dashboard')} style={{ width: '100%', marginTop: '0.5rem' }}>Cancel</button>
-        
-        {message && <p style={{ marginTop: '1rem', textAlign: 'center', color: '#4f46e5', fontWeight: 'bold' }}>{message}</p>}
-      </form>
-    </div>
+    <section style={{ marginTop: 40 }}>
+      <h2>{t('settings.deleteTitle')}</h2>
+      <p style={{ margin: '6px 0 16px', color: 'var(--quiet)' }}>{t('settings.deleteText')}</p>
+      <button type="button" className="button second danger" onClick={() => setOpen(true)}>{t('settings.deleteTitle')}</button>
+      {open && (
+        <Modal title={t('settings.deleteTitle')} onClose={() => setOpen(false)}>
+          <p>{t('settings.deleteText')}</p>
+          <form onSubmit={handleSubmit}>
+            <div className="field">
+              <label htmlFor="delete-password">{t('settings.yourPassword')}</label>
+              <input id="delete-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
+            </div>
+            {error && <div className="message wrong" role="alert">{error}</div>}
+            <div className="modal-actions">
+              <button type="button" className="button second" onClick={() => setOpen(false)}>{t('settings.keep')}</button>
+              <button type="submit" className="button danger">{t('settings.deleteForGood')}</button>
+            </div>
+          </form>
+        </Modal>
+      )}
+    </section>
   )
 }
+
+function Settings() {
+  const { user, fetchUser } = useAuthStore()
+  const { t } = useTranslation()
+  const [formData, setFormData] = useState({
+    full_name: user.full_name || '',
+    phone_number: user.phone_number || '',
+    company_name: user.company_name || '',
+    default_delivery_address: user.default_delivery_address || '',
+  })
+  const [error, setError] = useState('')
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    setError('')
+    try {
+      await api.put('/api/auth/me', formData)
+      await fetchUser() // Update global state
+      tell(t('settings.saved'))
+    } catch (err) {
+      setError(errorText(err))
+    }
+  }
+
+  const field = (name, options) => {
+    const Field = options.rows ? 'textarea' : 'input'
+    return (
+      <div className="field">
+        <label htmlFor={name}>{t(`settings.${name}`)}</label>
+        <Field id={name} value={formData[name]} onChange={(e) => setFormData({ ...formData, [name]: e.target.value })} {...options} />
+      </div>
+    )
+  }
+
+  return (
+    <Page narrow>
+      <div className="page-title">
+        <div>
+          <h1>{t('settings.title')}</h1>
+          <p>{t('settings.text')}</p>
+        </div>
+      </div>
+      <form className="card" style={{ padding: 24 }} onSubmit={handleSubmit}>
+        {field('full_name', { type: 'text', required: true, maxLength: 255, autoComplete: 'name' })}
+        {field('phone_number', { type: 'tel', maxLength: 20, autoComplete: 'tel' })}
+        {field('company_name', { type: 'text', maxLength: 255, autoComplete: 'organization' })}
+        {field('default_delivery_address', { rows: 3, maxLength: 2000, autoComplete: 'street-address' })}
+        {error && <div className="message wrong" role="alert">{error}</div>}
+        <button type="submit" className="button">{t('settings.save')}</button>
+      </form>
+      {!user.is_admin && <DeleteAccount />}
+      <LegalLinks />
+    </Page>
+  )
+}
+
 export default Settings

@@ -12,7 +12,7 @@ def create_admin():
         print("Create Admin User")
         print("-" * 20)
         
-        email = input("Enter admin email: ")
+        email = input("Enter admin email: ").strip().lower()
         
         if db.query(User).filter(User.email == email).first():
             print("Error: User with this email already exists.")
